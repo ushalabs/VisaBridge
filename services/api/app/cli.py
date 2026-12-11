@@ -46,7 +46,8 @@ def seed_demo() -> int:
                 db.add(UserRole(user_id=u.id, role=r))
             users[key] = u
         c = Case(id=uuid.uuid4(), owner_user_id=users["owner"].id, title="Synthetic F4 family (demo)", category="F4",
-                 priority_date=date(2008, 3, 15), approval_date=date(2014, 6, 1), consular_post="Islamabad",
+                 priority_date=date(2008, 3, 15), filing_date=date(2008, 3, 15), approval_date=date(2014, 6, 1),
+                 dq_date=date(2025, 8, 10), consular_post="Islamabad",
                  chargeability_country="PK", stage="nvc_processing", is_synthetic=True)
         db.add(c)
         db.flush()
@@ -83,6 +84,24 @@ def _seed_later_phases(db, case, users) -> None:
         m.seed(db, case, users)
 
 
+def seed_sources() -> int:
+    """Synthetic Visa Bulletin history and scheduling observations (labelled synthetic). Dev/test only, idempotent."""
+    s = get_settings()
+    if not s.allow_demo_seed or s.env not in ("development", "test"):
+        print("refusing: synthetic sources are only for development/test with VB_ALLOW_DEMO_SEED=true", file=sys.stderr)
+        return 2
+    from app.forecasting.models import SchedulingObservation
+    from app.forecasting.service import seed_synthetic as seed_obs
+    from app.visa_bulletin.service import seed_synthetic as seed_vb
+
+    with session_factory()() as db, db.begin():
+        n = seed_vb(db)
+        if not db.execute(select(SchedulingObservation).where(SchedulingObservation.provenance == "synthetic")).first():
+            seed_obs(db)
+    print(f"synthetic sources ready (new bulletins: {n})")
+    return 0
+
+
 def verify_audit() -> int:
     from app.core.audit import verify_chain
 
@@ -93,7 +112,7 @@ def verify_audit() -> int:
 
 
 def main(argv: list[str]) -> int:
-    cmds = {"seed-demo": seed_demo, "verify-audit": verify_audit}
+    cmds = {"seed-demo": seed_demo, "seed-sources": seed_sources, "verify-audit": verify_audit}
     extra = _extra_commands()
     cmds.update(extra)
     if len(argv) < 2 or argv[1] not in cmds:

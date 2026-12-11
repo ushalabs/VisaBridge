@@ -1,0 +1,21 @@
+{
+  "dataset": "us.cspa",
+  "version": "2025-11-14",
+  "title": "Child Status Protection Act age calculation (preference-category derivatives, consular processing scope)",
+  "source_url": "https://www.uscis.gov/green-card/green-card-processes-and-procedures/child-status-protection-act-cspa",
+  "verified_on": "2026-12-11",
+  "effective_from": "2025-11-14",
+  "effective_to": null,
+  "reviewer_status": "engineering-transcribed; not legally reviewed",
+  "notes": "Page last reviewed 2025-11-14. Visa availability = later of petition approval date and first day of the Visa Bulletin month in which the priority date is current under the Final Action Dates chart. Consular cases follow Department of State practice; this worksheet is informational.",
+  "payload": {
+    "age_limit_years": 21,
+    "formula": "CSPA age = age on the visa-availability date minus the petition pending time (approval date minus filing date)",
+    "availability_chart": "final_action",
+    "sought_to_acquire_window_days": 365,
+    "sought_to_acquire_actions": ["Submit DS-260 Part 1", "Pay the immigrant visa fee", "Pay the I-864 review fee (if listed on the affidavit)"],
+    "leap_day_convention": "review",
+    "supported_processes": ["consular"],
+    "escalate_when": ["retrogression_after_availability", "multiple_petitions_or_conversion", "sought_to_acquire_missed", "leap_day_birthday", "married"]
+  }
+}
