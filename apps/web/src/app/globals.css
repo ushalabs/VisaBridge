@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* VisaBridge design tokens: charcoal + saffron, light reading surfaces. */
+@theme {
+  --color-ink: #1c1c1e;
+  --color-charcoal: #2a2a2d;
+  --color-slate: #55565b;
+  --color-muted: #6e6f75;
+  --color-line: #dcdcdf;
+  --color-paper: #fafaf8;
+  --color-surface: #ffffff;
+  --color-saffron: #e8a317;
+  --color-saffron-deep: #9a6a00;
+  --color-saffron-soft: #fdf3dc;
+  --color-ok: #2f6b3a;
+  --color-ok-soft: #e7f1e8;
+  --color-warn: #8a5a00;
+  --color-warn-soft: #fff4dc;
+  --color-danger: #a3271f;
+  --color-danger-soft: #fbe9e7;
+  --color-info: #2a4f7a;
+  --color-info-soft: #e8eff7;
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Nastaliq Urdu", sans-serif;
+}
+
+html { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); line-height: 1.55; }
+:focus-visible { outline: 3px solid var(--color-saffron); outline-offset: 2px; }
+a { color: var(--color-info); text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+[dir="rtl"] body { line-height: 1.9; }
+
+.btn { display: inline-flex; align-items: center; gap: .4rem; border-radius: .375rem; padding: .5rem .9rem;
+  font-weight: 600; font-size: .9rem; border: 1px solid transparent; cursor: pointer; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--color-charcoal); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--color-ink); }
+.btn-accent { background: var(--color-saffron); color: var(--color-ink); }
+.btn-secondary { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-line); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--color-slate); }
+.btn-danger { background: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
+.field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.field label { font-weight: 600; font-size: .875rem; }
+.field input, .field select, .field textarea { border: 1px solid var(--color-line); border-radius: .375rem;
+  padding: .5rem .65rem; background: #fff; font-size: .95rem; width: 100%; min-width: 0; }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--color-danger); }
+.field .hint { color: var(--color-muted); font-size: .8rem; }
+.field .error { color: var(--color-danger); font-size: .8rem; }
+.panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: .5rem; }
+.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.table th { text-align: start; font-weight: 600; color: var(--color-slate); border-bottom: 1px solid var(--color-line);
+  padding: .5rem; }
+.table td { border-bottom: 1px solid var(--color-line); padding: .5rem; vertical-align: top; }
+.num { font-variant-numeric: tabular-nums; text-align: end; }
