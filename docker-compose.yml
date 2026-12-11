@@ -1,0 +1,96 @@
+# Local development stack. All published ports bind to 127.0.0.1 only; Postgres is not published.
+name: visabridge
+
+x-api-env: &api-env
+  VB_ENV: development
+  VB_DATABASE_URL: postgresql+psycopg://vb:${VB_DB_PASSWORD:-vb-local-dev}@db:5432/vb
+  VB_FIELD_ENCRYPTION_KEY: ${VB_FIELD_ENCRYPTION_KEY:-}
+  VB_BILLING_TEST_WEBHOOK_SECRET: ${VB_BILLING_TEST_WEBHOOK_SECRET:-local-test-webhook-secret}
+  VB_ENABLE_DEV_ENDPOINTS: ${VB_ENABLE_DEV_ENDPOINTS:-true}
+  VB_ALLOW_DEMO_SEED: ${VB_ALLOW_DEMO_SEED:-true}
+  VB_SMTP_HOST: mailpit
+  VB_SMTP_PORT: "1025"
+  VB_PUBLIC_BASE_URL: http://localhost:3000
+  VB_STORAGE_DIR: /var/lib/visabridge/storage
+
+services:
+  db:
+    image: postgres:16.16-alpine3.25
+    environment:
+      POSTGRES_USER: vb
+      POSTGRES_PASSWORD: ${VB_DB_PASSWORD:-vb-local-dev}
+      POSTGRES_DB: vb
+    volumes: [db-data:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vb -d vb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: services/api/Dockerfile, args: { RELEASE_VERSION: local } }
+    image: visabridge-api:local
+    command: ["alembic", "upgrade", "head"]
+    environment: *api-env
+    depends_on: { db: { condition: service_healthy } }
+    networks: [backend]
+    restart: "no"
+
+  api:
+    image: visabridge-api:local
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes: [doc-storage:/var/lib/visabridge/storage]
+    networks: [backend, frontend]
+    ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped
+
+  worker:
+    image: visabridge-api:local
+    command: ["python", "-m", "app.worker", "worker"]
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes: [doc-storage:/var/lib/visabridge/storage]
+    networks: [backend]
+    healthcheck: { disable: true }
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  scheduler:
+    image: visabridge-api:local
+    command: ["python", "-m", "app.worker", "scheduler"]
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [backend]
+    healthcheck: { disable: true }
+    restart: unless-stopped
+
+  web:
+    build: { context: ./apps/web }
+    image: visabridge-web:local
+    environment:
+      VB_API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [frontend]
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    networks: [backend]
+    ports: ["127.0.0.1:8025:8025"]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  doc-storage:
+
+networks:
+  backend:
+  frontend:

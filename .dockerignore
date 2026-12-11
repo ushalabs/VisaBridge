@@ -1,0 +1,19 @@
+# Root build context (API image). Only services/api and policies are copied.
+.git
+**/.venv
+**/node_modules
+**/.next
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/var
+**/.env
+**/.env.*
+apps
+docs
+infra
+deploy
+tests
+fixtures
+.tools
+artifacts

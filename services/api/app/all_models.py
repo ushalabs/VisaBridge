@@ -1,0 +1,7 @@
+"""Import every model module so metadata is complete (Alembic, tests)."""
+from app.auth import models as auth_models  # noqa: F401
+from app.cases import models as case_models  # noqa: F401
+from app.core import audit  # noqa: F401
+from app.family import models as family_models  # noqa: F401
+from app.finance import models as finance_models  # noqa: F401
+from app.jobs import models as job_models  # noqa: F401
