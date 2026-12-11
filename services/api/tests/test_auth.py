@@ -185,3 +185,21 @@ def test_dev_mailbox_hidden_outside_dev(client, monkeypatch):
 def test_unknown_uuid_404(client):
     register_and_login(client)
     assert client.get(f"/api/cases/{uuid.uuid4()}").status_code == 404
+
+
+def test_forwarded_for_trusted_only_from_configured_proxy(monkeypatch):
+    from starlette.requests import Request
+
+    from app.auth.router import _client_ip
+    from app.core import config
+
+    def req(peer, xff):
+        return Request({"type": "http", "client": (peer, 1), "headers": [(b"x-forwarded-for", xff.encode())]})
+
+    s = config.get_settings()
+    monkeypatch.setattr(s, "trusted_proxies", "")
+    assert _client_ip(req("10.0.0.5", "203.0.113.9")) == "10.0.0.5"  # untrusted: header ignored
+    monkeypatch.setattr(s, "trusted_proxies", "10.0.0.0/8")
+    assert _client_ip(req("10.0.0.5", "203.0.113.9, 10.0.0.5")) == "203.0.113.9"
+    assert _client_ip(req("192.0.2.1", "203.0.113.9")) == "192.0.2.1"
+    assert _client_ip(req("10.0.0.5", "not-an-ip")) == "10.0.0.5"

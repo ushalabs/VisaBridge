@@ -15,7 +15,9 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     const v = req.headers.get(h);
     if (v) headers.set(h, v);
   }
-  headers.set("x-forwarded-for", req.headers.get("x-forwarded-for") ?? "");
+  // Next's server records the client address in x-forwarded-for; the API trusts it only from configured proxies.
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) headers.set("x-forwarded-for", xff);
   const hasBody = !["GET", "HEAD"].includes(req.method);
   let upstream: Response;
   try {

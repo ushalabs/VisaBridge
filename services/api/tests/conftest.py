@@ -80,7 +80,9 @@ def new_client(app):
 
 def drain_jobs():
     from app.jobs.queue import drain
+    from app.worker import _load_handlers
 
+    _load_handlers()
     return drain(session_factory())
 
 
@@ -112,3 +114,13 @@ def make_case(c, **kw):
     r = c.post("/api/cases", json=body)
     assert r.status_code == 201, r.text
     return r.json()
+
+
+@pytest.fixture(autouse=True)
+def _policies(_schema):
+    """Load the verified policy datasets (published) for every test; TRUNCATE in _clean removes them."""
+    from app.policies.registry import import_files
+
+    with session_factory()() as s, s.begin():
+        import_files(s, publish=True)
+    yield

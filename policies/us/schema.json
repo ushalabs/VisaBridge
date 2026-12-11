@@ -1,0 +1,4 @@
+{
+  "$comment": "Minimal schema every policy dataset file must satisfy (checked by app.policies.registry.validate_file).",
+  "required": ["dataset", "version", "title", "source_url", "verified_on", "effective_from", "effective_to", "reviewer_status", "payload"]
+}

@@ -1,0 +1,21 @@
+{
+  "dataset": "us.forms",
+  "version": "2026-12-11",
+  "title": "Form catalogue for US family-sponsored consular processing",
+  "source_url": "https://www.uscis.gov/forms/all-forms",
+  "verified_on": "2026-12-11",
+  "effective_from": "2026-12-11",
+  "effective_to": null,
+  "reviewer_status": "engineering-transcribed; not legally reviewed",
+  "payload": {
+    "freshness_days": 180,
+    "forms": [
+      {"code": "I-130", "title": "Petition for Alien Relative", "agency": "USCIS", "url": "https://www.uscis.gov/i-130", "edition": "check official page", "purpose": "Filed by a US citizen or permanent resident to establish the qualifying relationship. For F4 cases it is normally already approved before NVC processing.", "evidence": ["Proof of petitioner status", "Proof of relationship"], "worksheet": false},
+      {"code": "I-864", "title": "Affidavit of Support Under Section 213A of the INA", "agency": "USCIS (submitted to NVC for consular cases)", "url": "https://www.uscis.gov/i-864", "edition": "08/24/26", "edition_required_from": "2026-10-01", "purpose": "Contract in which a sponsor accepts financial responsibility for the intending immigrants. The petitioner generally files one even when a joint sponsor is also needed.", "evidence": ["Most recent federal tax return or IRS transcript", "Current income evidence (pay statements, employer letter)", "Proof of US domicile", "Asset evidence if assets are used"], "worksheet": true, "notes": ["The 08/24/26 edition adds a release allowing USCIS to request information from consumer reporting agencies.", "A sponsor with a credit freeze may see delays."]},
+      {"code": "I-864A", "title": "Contract Between Sponsor and Household Member", "agency": "USCIS", "url": "https://www.uscis.gov/i-864a", "edition": "check official page", "purpose": "Signed by a household member whose income or assets are used to meet the sponsor's requirement.", "evidence": ["Household member's tax evidence", "Proof of relationship and residence or dependency"], "worksheet": false},
+      {"code": "I-864EZ", "title": "Affidavit of Support (EZ)", "agency": "USCIS", "url": "https://www.uscis.gov/i-864ez", "edition": "check official page", "purpose": "Shorter form for some petitioners relying only on their own employment income and sponsoring only the beneficiary on the petition. Use depends on the form's stated conditions.", "evidence": ["W-2 or tax evidence"], "worksheet": false},
+      {"code": "I-864P", "title": "HHS Poverty Guidelines for Affidavit of Support", "agency": "USCIS", "url": "https://www.uscis.gov/i-864p", "edition": "2026 guidelines effective 2026-03-01", "purpose": "Income thresholds by household size and location.", "evidence": [], "worksheet": false},
+      {"code": "DS-260", "title": "Immigrant Visa Electronic Application", "agency": "Department of State (CEAC)", "url": "https://travel.state.gov/content/travel/en/us-visas/immigrate/the-immigrant-visa-process/step-1-submit-a-petition/step-2-begin-nvc-processing/step-3-pay-fees/step-4-submit-a-visa-application-form.html", "edition": "online form", "purpose": "Each immigrating applicant submits their own DS-260 online. VisaBridge provides a preparation worksheet only; it never submits or stores CEAC credentials.", "evidence": [], "worksheet": true}
+    ]
+  }
+}

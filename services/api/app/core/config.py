@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     git_commit: str = Field(default="unknown")
     source_fetch_enabled: bool = False
     log_level: str = "INFO"
+    # Comma-separated IPs/CIDRs of reverse proxies (the web tier) whose X-Forwarded-For may be trusted.
+    trusted_proxies: str = ""
+    # Multiplier for auth rate limits. 1 in staging/production; raised only for local automated testing.
+    auth_rate_limit_scale: int = 1
 
     @property
     def dev_like(self) -> bool:
@@ -49,4 +53,6 @@ def get_settings() -> Settings:
             raise RuntimeError(f"Missing required settings for {s.env}: {missing}")
         if s.enable_dev_endpoints:
             raise RuntimeError("Dev endpoints must not be enabled outside development/test")
+        if s.auth_rate_limit_scale != 1:
+            raise RuntimeError("auth_rate_limit_scale must be 1 outside development/test")
     return s
