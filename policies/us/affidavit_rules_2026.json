@@ -1,0 +1,41 @@
+{
+  "dataset": "us.affidavit_rules",
+  "version": "2026-10-01",
+  "title": "Affidavit of Support household, contribution and asset rules (Form I-864 instructions, edition 08/24/26; 8 CFR 213a.2)",
+  "source_url": "https://www.uscis.gov/i-864",
+  "secondary_sources": [
+    "https://www.uscis.gov/green-card/green-card-processes-and-procedures/affidavit-of-support",
+    "https://www.law.cornell.edu/cfr/text/8/213a.2"
+  ],
+  "verified_on": "2026-12-11",
+  "effective_from": "2026-10-01",
+  "effective_to": null,
+  "reviewer_status": "engineering-transcribed; not legally reviewed",
+  "payload": {
+    "form_edition": "08/24/26",
+    "household": {
+      "always_counted": ["sponsor", "spouse", "child_under_21", "tax_dependent", "intending_immigrant_on_this_affidavit", "prior_sponsored_still_obligated"],
+      "optional_if_needed": ["relative_living_with_sponsor"],
+      "optional_relationships": ["adult_child", "parent", "sibling"],
+      "derivative_follow_to_join_months": 6
+    },
+    "contribution": {
+      "min_age": 18,
+      "must_be_counted_in_household": true,
+      "related_by": ["birth", "marriage", "adoption"],
+      "qualifying_link": ["lived_with_sponsor_6_months", "listed_as_dependent_on_most_recent_return"],
+      "requires_form": "I-864A"
+    },
+    "assets": {
+      "conversion_window_months": 12,
+      "multipliers": {"default": "5", "usc_sponsor_spouse_or_adult_child": "3", "orphan_adopted_in_us": "1"},
+      "home_net_value_allowed": true,
+      "home_evidence": ["proof_of_ownership", "licensed_appraisal", "lien_statements"],
+      "vehicle_rule": "a vehicle may be counted only if the sponsor shows more than one vehicle and at least one is not included",
+      "requires_review_kinds": ["business", "other"],
+      "combinable_owners": ["sponsor", "household_member_signing_i864a", "intending_immigrant"]
+    },
+    "joint_sponsors": {"max_per_intending_immigrant": 1, "max_per_family_group": 2, "income_pooling_between_sponsors": false},
+    "military_100_percent": {"applies_to": "petitioning sponsor on active duty sponsoring spouse or child", "joint_or_substitute": false}
+  }
+}

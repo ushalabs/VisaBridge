@@ -60,8 +60,8 @@ export function useLoad<T>(path: string | null, deps: unknown[] = []) {
   const [loading, setLoading] = useState(true);
   const key = JSON.stringify([path, ...deps]);
   const load = useCallback(async () => {
-    if (!path) return;
-    setLoading(true);
+    if (!path) { setLoading(false); return; }
+    // `loading` is only true until the first response; later reloads keep showing current data (no unmount).
     setError(null);
     try {
       setData(await api<T>(path));

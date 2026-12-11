@@ -12,6 +12,10 @@ x-api-env: &api-env
   VB_SMTP_PORT: "1025"
   VB_PUBLIC_BASE_URL: http://localhost:3000
   VB_STORAGE_DIR: /var/lib/visabridge/storage
+  # The web container (frontend network) is the only reverse proxy in front of the API.
+  VB_TRUSTED_PROXIES: 172.16.0.0/12
+  # Local automated tests create many accounts from one address; never set this outside development.
+  VB_AUTH_RATE_LIMIT_SCALE: ${VB_AUTH_RATE_LIMIT_SCALE:-20}
 
 services:
   db:
@@ -32,7 +36,7 @@ services:
   migrate:
     build: { context: ., dockerfile: services/api/Dockerfile, args: { RELEASE_VERSION: local } }
     image: visabridge-api:local
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli policies-import"]
     environment: *api-env
     depends_on: { db: { condition: service_healthy } }
     networks: [backend]

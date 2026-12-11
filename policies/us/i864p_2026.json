@@ -1,0 +1,32 @@
+{
+  "dataset": "us.i864p",
+  "version": "2026-03-01",
+  "title": "Form I-864P, HHS Poverty Guidelines for Affidavit of Support (2026)",
+  "source_url": "https://www.uscis.gov/i-864p",
+  "source_page_updated": "2026-02-27",
+  "verified_on": "2026-12-11",
+  "effective_from": "2026-03-01",
+  "effective_to": null,
+  "reviewer_status": "engineering-transcribed; not legally reviewed",
+  "notes": "Values transcribed verbatim from the official table, including official rounding for Alaska and Hawaii. 100% column applies only to sponsors on active duty in the U.S. Armed Forces or Coast Guard petitioning for a spouse or child; it does not apply to joint or substitute sponsors.",
+  "payload": {
+    "currency": "USD",
+    "tables": {
+      "contiguous": {
+        "label": "48 contiguous states, DC, Puerto Rico, U.S. Virgin Islands, Guam and CNMI",
+        "pct100": {"2": "21640", "3": "27320", "4": "33000", "5": "38680", "6": "44360", "7": "50040", "8": "55720", "additional": "5680"},
+        "pct125": {"2": "27050", "3": "34150", "4": "41250", "5": "48350", "6": "55450", "7": "62550", "8": "69650", "additional": "7100"}
+      },
+      "alaska": {
+        "label": "Alaska",
+        "pct100": {"2": "27050", "3": "34150", "4": "41250", "5": "48350", "6": "55450", "7": "62550", "8": "69650", "additional": "7100"},
+        "pct125": {"2": "33813", "3": "42688", "4": "51563", "5": "60438", "6": "69313", "7": "78188", "8": "87063", "additional": "8875"}
+      },
+      "hawaii": {
+        "label": "Hawaii",
+        "pct100": {"2": "24890", "3": "31420", "4": "37950", "5": "44480", "6": "51010", "7": "57540", "8": "64070", "additional": "6530"},
+        "pct125": {"2": "31113", "3": "39275", "4": "47438", "5": "55600", "6": "63763", "7": "71925", "8": "80088", "additional": "8163"}
+      }
+    }
+  }
+}

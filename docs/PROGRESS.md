@@ -23,3 +23,22 @@ web shell, Docker images and Compose stack.
 | Synthetic seed | `python -m app.cli seed-demo` (guarded) | PASS |
 | Persistence | `docker compose restart db api` then row counts | PASS — data retained |
 | E2E (Playwright, Chromium, desktop + Pixel 7) | `npx playwright test` | PASS — 3 passed |
+
+## Phase 2 — Financial core (2026-12-11)
+
+M04 deterministic engine (Decimal-only, step trace, immutable assessments, supersession), M05 private document
+store + sandboxed PDF text extraction + correction flow + three-year descriptive view, M06 form catalogue and I-864
+preparation worksheet. Rules re-verified against uscis.gov/i-864p (2026 table) and the I-864 instructions (edition
+08/24/26) on 2026-12-11; transcribed into `policies/us/*.json` and imported as versioned `rule_versions`.
+
+| Check | Result |
+|---|---|
+| API tests (real Postgres) | PASS — 106 passed; total backend coverage 84% (line+branch) |
+| Engine branch coverage (`app/finance/engine.py`) | 92% |
+| Hand-calculated regression + Hypothesis property tests | PASS (46) |
+| Sponsor privacy (owner/derivative cannot see sponsor evidence; shared summary only) | PASS |
+| Migration 0002 up/down/up, and upgrade of a populated local DB | PASS |
+| Playwright (desktop + mobile) incl. finance + tax correction journey | PASS — 4 passed |
+
+Fixes found by testing: per-IP auth limits tripped behind the web proxy (now trusted-proxy X-Forwarded-For +
+dev-only limit scale); page sections unmounted on reload (useLoad now keeps data during refresh); mobile form overflow.

@@ -43,11 +43,26 @@ def user_out(u: User, sess: Session | None = None) -> UserOut:
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    """Peer address, or the first X-Forwarded-For hop when the peer is a configured trusted proxy."""
+    import ipaddress
+
+    peer = request.client.host if request.client else "unknown"
+    trusted = [t.strip() for t in get_settings().trusted_proxies.split(",") if t.strip()]
+    xff = request.headers.get("x-forwarded-for", "")
+    if trusted and xff:
+        try:
+            ip = ipaddress.ip_address(peer)
+            if any(ip in ipaddress.ip_network(t, strict=False) for t in trusted):
+                first = xff.split(",")[0].strip()
+                ipaddress.ip_address(first)
+                return first
+        except ValueError:
+            pass
+    return peer
 
 
 def _rate(key: str, limit: int, window: int):
-    if not security.limiter.allow(key, limit, window):
+    if not security.limiter.allow(key, limit * get_settings().auth_rate_limit_scale, window):
         raise AppError(429, "rate_limited", "too many attempts, try again later")
 
 

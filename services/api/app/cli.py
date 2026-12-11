@@ -73,7 +73,7 @@ def seed_demo() -> int:
 def _seed_later_phases(db, case, users) -> None:
     import importlib
 
-    for mod in ("app.finance.seed", "app.visa_bulletin.seed", "app.forecasting.seed", "app.policies.seed"):
+    for mod in ("app.policies.seed", "app.finance.seed", "app.visa_bulletin.seed", "app.forecasting.seed"):
         try:
             m = importlib.import_module(mod)
         except ModuleNotFoundError as e:
