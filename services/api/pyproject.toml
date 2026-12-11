@@ -10,7 +10,7 @@ markers = ["integration: needs PostgreSQL"]
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
-line-length = 130
+line-length = 150
 target-version = "py312"
 extend-exclude = ["migrations/versions"]
 

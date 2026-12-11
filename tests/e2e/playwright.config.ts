@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./specs",
+  globalSetup: "./global-setup.ts",
   timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,

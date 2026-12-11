@@ -4,5 +4,9 @@ export const CASE_TABS: { slug: string; key: string }[] = [
   { slug: "family", key: "family" },
   { slug: "finance", key: "finance" },
   { slug: "documents", key: "documents" },
+  { slug: "bulletin", key: "bulletin" },
+  { slug: "forecast", key: "forecast" },
+  { slug: "status", key: "status" },
+  { slug: "cspa", key: "cspa" },
   { slug: "forms", key: "forms" },
 ];

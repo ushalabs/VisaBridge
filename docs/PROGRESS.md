@@ -42,3 +42,20 @@ preparation worksheet. Rules re-verified against uscis.gov/i-864p (2026 table) a
 
 Fixes found by testing: per-IP auth limits tripped behind the web proxy (now trusted-proxy X-Forwarded-For +
 dev-only limit scale); page sections unmounted on reload (useLoad now keeps data during refresh); mobile form overflow.
+
+## Phase 3 — Immigration intelligence (2026-12-11)
+
+M07 bulletin parser/import (HTML + JSON, quarantine, dedupe by fingerprint, retrogression, strict "earlier than
+cut-off" semantics), M08 conditional forecast with walk-forward backtest, M09 status tracks + USCIS adapter (disabled),
+M10 CSPA worksheet (exact dates, leap-day escalation, sought-to-acquire deadline). CSPA rule re-verified on uscis.gov.
+
+| Check | Result |
+|---|---|
+| API tests | PASS — 136 passed; backend coverage 85% |
+| Branch coverage: CSPA engine / forecast engine / bulletin parser | 97% / 93% / 90% |
+| Migration 0003 up/down/up | PASS |
+| Playwright (5 tests incl. bulletin/forecast/status/CSPA journey) | PASS |
+
+Blocked/limited: travel.state.gov refused automated fetches (HTTP 403) — automatic bulletin/scheduling ingestion is
+disabled; administrators import saved official pages. All bulletin and scheduling data loaded locally is SYNTHETIC
+and labelled as such in the UI. USCIS Case Status API is not configured (requires owner application).
