@@ -59,3 +59,21 @@ M10 CSPA worksheet (exact dates, leap-day escalation, sought-to-acquire deadline
 Blocked/limited: travel.state.gov refused automated fetches (HTTP 403) — automatic bulletin/scheduling ingestion is
 disabled; administrators import saved official pages. All bulletin and scheduling data loaded locally is SYNTHETIC
 and labelled as such in the UI. USCIS Case Status API is not configured (requires owner application).
+
+## Phase 4 — Case preparation (2026-12-11)
+
+M11 DS-260 worksheet (validation: overlaps, gaps, ordering, history back to 16; per-section user confirmation reset on
+edit; export), M12 civil-document checklist + audit (transliteration-aware name comparison flags for review, DOB
+mismatch, expiry, readability), M13 stage guidance with Urdu/Roman Urdu summaries and source-backed policy notices,
+M14 notifications (dedupe, preferences, critical alerts cannot be muted, privacy-safe emails, daily monitoring job),
+M15 interview/arrival checklist.
+
+Material finding: news reports (Dawn, Jan 2026) say the State Department paused immigrant visa issuance for nationals
+of 75 countries including Pakistan from 2026-01-21. Current status could not be verified; shown on PK cases as an
+"unverified" policy notice with sources.
+
+| Check | Result |
+|---|---|
+| API tests | PASS — 149 passed; backend coverage 86% |
+| Migration 0004 up/down/up | PASS |
+| Playwright (6 tests) | PASS |

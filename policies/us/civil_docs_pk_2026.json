@@ -1,0 +1,23 @@
+{
+  "dataset": "us.civil_docs.PK",
+  "version": "2026-12-11",
+  "title": "Civil document checklist for applicants from Pakistan (consular processing, U.S. Embassy Islamabad)",
+  "source_url": "https://travel.state.gov/content/travel/en/us-visas/Visa-Reciprocity-and-Civil-Documents-by-Country/Pakistan.html",
+  "secondary_sources": ["https://travel.state.gov/content/travel/en/us-visas/Supplements/Supplements_by_Post/ISL-Islamabad.html"],
+  "verified_on": "2026-12-11",
+  "effective_from": "2026-12-11",
+  "effective_to": null,
+  "reviewer_status": "UNVERIFIED — official pages could not be retrieved automatically; built from search summaries of the Islamabad supplement. Confirm every item against the official pages.",
+  "payload": {
+    "freshness_days": 90,
+    "items": [
+      {"key": "passport", "category": "passport", "requirement": "required", "applies_to": "every_applicant", "title": "Valid passport", "note": "Validity requirements: check the official instructions.", "expiry_check": true},
+      {"key": "birth_certificate", "category": "birth_certificate", "requirement": "required", "applies_to": "every_applicant", "title": "Birth certificate with English translation", "note": "Original, translation and photocopy are generally requested. The acceptable issuing authority is described on the reciprocity page."},
+      {"key": "police_certificate", "category": "police_certificate", "requirement": "conditional", "applies_to": "age_16_plus", "title": "Police certificate", "condition": "Applicants older than 16. The current Islamabad supplement and an older document list disagree about Pakistan police certificates — confirm with the embassy. Certificates may also be needed from other countries of residence.", "unresolved_conflict": true},
+      {"key": "marriage_certificate", "category": "marriage_certificate", "requirement": "conditional", "applies_to": "married", "title": "Marriage certificate", "condition": "If married."},
+      {"key": "divorce_decree", "category": "divorce_decree", "requirement": "conditional", "applies_to": "previously_married", "title": "Divorce / death certificate for prior marriages", "condition": "If any prior marriage ended."},
+      {"key": "court_record", "category": "court_record", "requirement": "conditional", "applies_to": "if_applicable", "title": "Court and prison records", "condition": "Only if ever convicted of a crime."},
+      {"key": "photo", "category": "photo", "requirement": "required", "applies_to": "every_applicant", "title": "Photographs meeting visa photo requirements", "note": "Check current photo requirements."}
+    ]
+  }
+}

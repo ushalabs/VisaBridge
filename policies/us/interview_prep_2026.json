@@ -1,0 +1,26 @@
+{
+  "dataset": "us.interview_prep",
+  "version": "2026-12-11",
+  "title": "Interview and arrival preparation checklist (general; post-specific details via official links)",
+  "source_url": "https://travel.state.gov/content/travel/en/us-visas/immigrate/the-immigrant-visa-process/interview/prepare-for-the-interview.html",
+  "verified_on": "2026-12-11",
+  "effective_from": "2026-12-11",
+  "effective_to": null,
+  "reviewer_status": "engineering-written general information; not legally or medically reviewed",
+  "payload": {
+    "post_links": {"Islamabad": "https://travel.state.gov/content/travel/en/us-visas/Supplements/Supplements_by_Post/ISL-Islamabad.html"},
+    "panel_physicians": "https://travel.state.gov/content/travel/en/us-visas/immigrate/the-immigrant-visa-process/interview/prepare-for-the-interview/medical-examination.html",
+    "items": [
+      {"key": "read_post_instructions", "phase": "before", "scope": "case", "title": "Read the embassy's interview instructions", "detail": "Follow the post-specific instructions linked below."},
+      {"key": "medical_exam", "phase": "before", "scope": "applicant", "title": "Medical exam with an embassy-approved panel physician", "detail": "Book only with a physician on the official list. VisaBridge does not list physicians or give medical advice."},
+      {"key": "original_documents", "phase": "before", "scope": "applicant", "title": "Original civil documents and copies", "detail": "Bring originals of every document uploaded to NVC."},
+      {"key": "updated_financial_evidence", "phase": "before", "scope": "case", "title": "Updated financial evidence from each sponsor", "detail": "Most recent tax evidence and current income proof."},
+      {"key": "appointment_confirmation", "phase": "before", "scope": "applicant", "title": "Appointment letter and DS-260 confirmation page"},
+      {"key": "photos", "phase": "before", "scope": "applicant", "title": "Photographs meeting visa photo requirements"},
+      {"key": "interview_topics", "phase": "before", "scope": "case", "title": "Review general interview topics", "detail": "Expect questions about the relationship to the petitioner, family details and plans. Answer truthfully; never memorise scripted answers."},
+      {"key": "post_interview_status", "phase": "after", "scope": "applicant", "title": "Track post-interview status on the official CEAC site", "detail": "Administrative processing can take an unpredictable time."},
+      {"key": "uscis_immigrant_fee", "phase": "arrival", "scope": "applicant", "title": "Pay the USCIS immigrant fee before travel", "detail": "Required to receive the permanent resident card after entry."},
+      {"key": "travel_before_expiry", "phase": "arrival", "scope": "applicant", "title": "Enter the US before the visa expires", "detail": "Accompanying derivatives generally may not enter before the principal."}
+    ]
+  }
+}

@@ -21,7 +21,7 @@ class RuleVersion(IdMixin, Base):
     verified_on: Mapped[date] = mapped_column(Date, nullable=False)
     effective_from: Mapped[date] = mapped_column(Date, nullable=False)
     effective_to: Mapped[date | None] = mapped_column(Date)
-    reviewer_status: Mapped[str] = mapped_column(String(120), nullable=False)
+    reviewer_status: Mapped[str] = mapped_column(String(400), nullable=False)
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
     checksum: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(String(12), default="draft", nullable=False)

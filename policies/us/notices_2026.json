@@ -1,0 +1,20 @@
+{
+  "dataset": "us.notices",
+  "version": "2026-12-11",
+  "title": "Policy notices that may affect cases",
+  "source_url": "https://travel.state.gov/content/travel/en/News/visas-news.html",
+  "verified_on": "2026-12-11",
+  "effective_from": "2026-12-11",
+  "effective_to": null,
+  "reviewer_status": "engineering-collected from news reports; official current status not verified",
+  "payload": {
+    "notices": [
+      {"key": "iv_issuance_pause_2026", "severity": "urgent", "applies_to_chargeability": ["PK"],
+       "title": "Reported pause on immigrant visa issuance (announced January 2026)",
+       "body": "In January 2026 the Department of State announced a pause on immigrant visa issuance for nationals of 75 countries, effective 21 January 2026; Pakistan was reported among them. Reports said applicants could still submit applications and attend scheduled interviews while issuance was paused. VisaBridge could not confirm whether this pause is still in effect. Check travel.state.gov and the U.S. Embassy in Islamabad before making plans.",
+       "reported_on": "2026-01-14", "current_status": "unverified",
+       "sources": ["https://www.dawn.com/news/1967006", "https://www.dawn.com/news/1967126", "https://travel.state.gov/content/travel/en/News/visas-news.html"],
+       "affects": ["forecast", "interview", "issuance"]}
+    ]
+  }
+}

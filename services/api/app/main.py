@@ -92,7 +92,7 @@ def _register_optional_routers(app: FastAPI) -> None:
     for mod in ("app.dev.router", "app.finance.router", "app.documents.router", "app.forms.router",
                 "app.visa_bulletin.router", "app.forecasting.router", "app.status_tracking.router",
                 "app.cspa.router", "app.ds260.router", "app.guidance.router", "app.notifications.router",
-                "app.interview.router", "app.reviews.router", "app.billing.router", "app.admin.router"):
+                "app.interview.router", "app.civil.router", "app.reviews.router", "app.billing.router", "app.admin.router"):
         try:
             m = importlib.import_module(mod)
         except ModuleNotFoundError as e:

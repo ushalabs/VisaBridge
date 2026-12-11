@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
+import { CaseNotices } from "@/components/Notices";
 import { Badge, ErrorState, Loading } from "@/components/ui";
 import { CASE_TABS } from "@/lib/caseTabs";
 import { humanize } from "@/lib/format";
@@ -41,6 +42,7 @@ export default function CaseLayout({ children }: { children: React.ReactNode }) 
           );
         })}
       </nav>
+      <CaseNotices caseId={data.id} />
       {children}
     </CaseCtx.Provider>
   );
