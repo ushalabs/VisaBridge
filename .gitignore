@@ -1,0 +1,39 @@
+# secrets & local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+# node
+node_modules/
+.next/
+out/
+apps/web/test-results/
+apps/web/playwright-report/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+# local data
+/var/
+/storage/
+/.tools/
+/artifacts/
+# terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+crash.log
+# kube
+kubeconfig*
