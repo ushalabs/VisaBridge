@@ -8,5 +8,8 @@ export const CASE_TABS: { slug: string; key: string }[] = [
   { slug: "forecast", key: "forecast" },
   { slug: "status", key: "status" },
   { slug: "cspa", key: "cspa" },
+  { slug: "ds260", key: "ds260" },
+  { slug: "interview", key: "interview" },
+  { slug: "guidance", key: "guidance" },
   { slug: "forms", key: "forms" },
 ];

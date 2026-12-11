@@ -7,6 +7,7 @@ import { useLoad } from "@/lib/session";
 import { Applicant, Doc } from "@/lib/types";
 import { useCase } from "../CaseContext";
 import { uploadDocument } from "../finance/[hid]/TaxEvidence";
+import { CivilAudit } from "./CivilAudit";
 
 const CIVIL = ["passport", "birth_certificate", "marriage_certificate", "divorce_decree", "police_certificate", "court_record", "photo", "other"];
 
@@ -16,6 +17,7 @@ export default function Documents() {
   const apps = useLoad<Applicant[]>(`/api/cases/${c.id}/applicants`);
   const [msg, setMsg] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   const [del, setDel] = useState<Doc | null>(null);
+  const [tick, setTick] = useState(0);
 
   async function upload(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,7 +26,7 @@ export default function Documents() {
     if (!file?.size) { setMsg({ tone: "danger", text: "Choose a file first." }); return; }
     try {
       await uploadDocument(c.id, file, { category: String(f.get("category")), applicant_id: String(f.get("applicant_id") ?? "") });
-      setMsg({ tone: "ok", text: "Uploaded and stored privately." }); form.reset(); docs.reload();
+      setMsg({ tone: "ok", text: "Uploaded and stored privately." }); form.reset(); docs.reload(); setTick((x) => x + 1);
     } catch (x) { setMsg({ tone: "danger", text: x instanceof ApiError ? x.message : "Upload failed" }); }
   }
   const name = (id: string | null) => { const a = apps.data?.find((x) => x.id === id); return a ? `${a.given_name} ${a.family_name}` : id ? "—" : "Case"; };
@@ -52,8 +54,9 @@ export default function Documents() {
           </form>
         </Section>
       )}
+      {c.chargeability_country && <CivilAudit caseId={c.id} refreshKey={tick} onChanged={docs.reload} />}
       <ConfirmDialog open={!!del} danger title="Delete this document?" confirmLabel="Delete" onCancel={() => setDel(null)}
-        onConfirm={async () => { await api(`/api/cases/${c.id}/documents/${del!.id}?confirm=DELETE`, { method: "DELETE" }); setDel(null); docs.reload(); }}
+        onConfirm={async () => { await api(`/api/cases/${c.id}/documents/${del!.id}?confirm=DELETE`, { method: "DELETE" }); setDel(null); docs.reload(); setTick((x) => x + 1); }}
         body="The file is removed from storage. Any calculation that relied on it is superseded." />
     </>
   );
