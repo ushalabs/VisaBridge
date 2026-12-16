@@ -25,7 +25,7 @@ Gates B–E).
 | CI | GitHub Actions: lint, test, build, Trivy scan, publish to GHCR | `.github/workflows/cicd.yml` |
 | Kubernetes | Kustomize base + local kind overlay | `k8s/` |
 
-Continuous deployment and monitoring are not implemented yet.
+Monitoring is not implemented yet. Continuous deployment to Azure: see below.
 
 Details: [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -119,6 +119,84 @@ Notes: the stack runs with `VB_ENV=staging` over plain HTTP (`VB_COOKIE_SECURE=f
 `VB_TRUSTED_PROXIES` in `k8s/base/configmap.yaml` must match your cluster's pod CIDR (kind default `10.244.0.0/16`).
 There is no mail server in the stack, so e-mails are not delivered unless you set `VB_SMTP_HOST`; the seeded demo
 accounts are already verified.
+
+## Live hosting on Azure (K3s) and continuous deployment
+
+One Ubuntu 24.04 VM (`Standard_B2s_v2`, 2 vCPU / 8 GB; `Standard_B2ms` had no capacity in any allowed region) in
+Central India runs K3s with Traefik, cert-manager and the `k8s/overlays/azure` overlay. Live at
+https://visabridge-z3wfj.centralindia.cloudapp.azure.com (Azure DNS label + free Let's Encrypt certificate,
+`VB_COOKIE_SECURE=true`). Demo data is synthetic only.
+
+Azure resources, all in resource group `rg-visabridge` (about $72/month in total; deallocating the VM drops it to about $7):
+VM `vm-visabridge`, 32 GiB Standard SSD OS disk, static Standard public IP with the DNS label, VNet, NIC and an NSG that
+allows only TCP 22, 80 and 443. SSH is key-only (`PasswordAuthentication no`, `PermitRootLogin no`).
+
+The overlay differs from the kind one: Traefik instead of ingress-nginx, `ReadWriteOnce` `local-path` storage for the
+shared documents volume (one node, so every pod sees the same volume; go back to an RWX class if you add nodes),
+HTTP to HTTPS redirect, and the public URL, secure cookies and K3s pod CIDR in the ConfigMap.
+
+### One-time VM setup (already done for the live VM)
+
+Run as the VM admin user (key `$HOME\.ssh\visabridge_azure`), from the repo root. First create the CI key pair, then upload `k8s/`
+and run the admin bootstrap with its public half:
+
+```powershell
+ssh-keygen -t ed25519 -N '""' -C visabridge-ci-deploy -f $HOME\.ssh\visabridge_deploy
+tar czf - k8s | ssh -i $HOME\.ssh\visabridge_azure azureuser@<fqdn> "rm -rf ~/stage && mkdir ~/stage && tar xzf - -C ~/stage"
+ssh -i $HOME\.ssh\visabridge_azure azureuser@<fqdn> "DEPLOY_PUBKEY='$(Get-Content $HOME\.ssh\visabridge_deploy.pub)' bash ~/stage/k8s/overlays/azure/admin/bootstrap.sh"
+```
+
+`admin/bootstrap.sh` installs cert-manager and the Let's Encrypt issuer, creates the namespace (with its Pod Security
+label `restricted`) and the application Secret from random values generated on the VM (never in git or GitHub), and sets
+up the restricted CI deploy identity described below. Re-run it to update `vb-deploy`; changes to `admin/` are never
+applied by CD.
+
+### What the CI key can and cannot do
+
+The CI key logs in as the no-sudo user `vbdeploy` and is bound by `restrict,command="/usr/local/bin/vb-deploy"`. There is
+no shell, no port forwarding and no other command.
+
+- `/usr/local/bin/vb-deploy` is a **fixed, root-owned** script (from `admin/vb-deploy`). The key cannot change it.
+- Its only input is `deploy <commit-sha>` (hex, 7-40 characters) plus a `k8s/` archive on stdin. The archive is size-capped,
+  must contain only regular files and directories under `k8s/`, and is **treated as data**: nothing in it is ever executed
+  (a modified `deploy.sh`, `vb-deploy` or `bootstrap.sh` inside the archive is just a file that is ignored).
+- The image tag is pinned by a wrapper kustomization written by the fixed script, not by editing uploaded files.
+- Manifests are applied with a kubeconfig for the `vb-deployer` ServiceAccount (`admin/deployer-rbac.yaml`), which can manage
+  the app's Deployments, StatefulSets, Jobs, Services, ConfigMaps, PVCs, Ingresses, PDBs and Traefik Middlewares **in the
+  `visabridge` namespace only**. It cannot read Secrets, create pods directly, touch RBAC, the namespace or anything
+  cluster-wide, and the namespace's `restricted` Pod Security level rejects privileged or host-level pods.
+- Uploaded manifests can still change the application itself, which is what a deployment is. Protect `main` accordingly.
+
+Tested on the live VM: arbitrary commands, a non-hex tag, shell injection in the tag, a symlink archive, a path-traversal
+archive and an archive with files outside `k8s/` are all refused; an archive containing tampered scripts deploys normally
+and none of them runs; `kubectl auth can-i` is `no` for secrets, namespaces, RBAC and nodes; and a privileged
+Deployment is blocked by Pod Security.
+
+### Continuous deployment
+
+The `deploy` job in `.github/workflows/cicd.yml` runs on pushes to `main` after the `images` job has scanned and pushed
+both images. It sends `k8s/` to the VM over SSH as `vbdeploy`; the fixed `vb-deploy` pins the image tag to the 7-character
+commit SHA, deletes and re-runs the migration Job, waits for it, then waits for every Deployment rollout
+(`maxUnavailable: 0`, so the old pods serve until the new ones are Ready). The job ends with an HTTPS smoke test.
+Migrations run while the previous release is still serving, so keep them backward compatible (add first, remove in a later release).
+
+### GitHub secrets to add (Settings > Secrets and variables > Actions)
+
+| Secret | Value | How to create it |
+|---|---|---|
+| `DEPLOY_SSH_KEY` | private half of the CI deploy key (user `vbdeploy`) | `gh secret set DEPLOY_SSH_KEY < $HOME\.ssh\visabridge_deploy` (PowerShell: `Get-Content -Raw $HOME\.ssh\visabridge_deploy \| gh secret set DEPLOY_SSH_KEY`) |
+| `DEPLOY_HOST` | `visabridge-z3wfj.centralindia.cloudapp.azure.com` | `gh secret set DEPLOY_HOST --body visabridge-z3wfj.centralindia.cloudapp.azure.com` |
+| `DEPLOY_KNOWN_HOSTS` | the VM's SSH host key (pins the server so the job cannot be pointed at an impostor) | `ssh-keyscan -t ed25519 visabridge-z3wfj.centralindia.cloudapp.azure.com \| gh secret set DEPLOY_KNOWN_HOSTS` |
+
+No cloud credentials are stored in GitHub: the job never calls Azure, only SSH to the VM.
+
+### Operations
+
+```powershell
+az vm deallocate -g rg-visabridge -n vm-visabridge   # stop compute billing (disk and IP still billed)
+az vm start      -g rg-visabridge -n vm-visabridge
+az group delete  -n rg-visabridge                    # delete everything
+```
 
 ## Tests
 

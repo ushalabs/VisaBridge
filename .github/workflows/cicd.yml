@@ -100,3 +100,40 @@ jobs:
         run: |
           docker push "$IMAGE:$SHORT_SHA"
           docker push "$IMAGE:latest"
+
+  deploy:
+    # Runs only on pushes to main, after both images are scanned and pushed. One deploy at a time.
+    needs: [images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-azure
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy ${{ github.sha }} (migrate, then zero-downtime rollout)
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          # The VM-side forced command extracts k8s/, pins the image tag, runs the migration Job and waits for rollouts.
+          tar czf - k8s | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 "vbdeploy@${DEPLOY_HOST}" "deploy ${SHORT_SHA}"
+      - name: Smoke test
+        run: |
+          for i in 1 2 3 4 5 6; do
+            curl -fsS --max-time 10 "https://${DEPLOY_HOST}/health" && exit 0
+            sleep 5
+          done
+          exit 1

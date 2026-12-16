@@ -1,0 +1,30 @@
+# Single-node K3s VM on Azure (Traefik ingress, local-path storage, cert-manager TLS).
+# CD pins the image tag through the fixed /usr/local/bin/vb-deploy on the VM (see admin/vb-deploy).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - http-redirect.yaml
+patches:
+  # The namespace is created by an admin (admin/bootstrap.sh) together with its Pod Security label; the CI identity
+  # is namespace-scoped and may not touch it.
+  - target: {kind: Namespace, name: visabridge}
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Namespace
+      metadata: {name: visabridge}
+  - path: configmap-patch.yaml
+  - path: ingress-patch.yaml
+  # One node, so ReadWriteMany is unnecessary: every pod runs on the node that holds the volume, and K3s's
+  # local-path provisioner only offers ReadWriteOnce. RWO is per NODE, so the API and worker pods still share it.
+  # Moving to several nodes means switching this back to an RWX class (the base default).
+  - target: {kind: PersistentVolumeClaim, name: visabridge-documents}
+    patch: |-
+      - {op: replace, path: /spec/accessModes, value: [ReadWriteOnce]}
+      - {op: add, path: /spec/storageClassName, value: local-path}
+images:
+  - name: ghcr.io/ushalabs/visabridge-api
+    newTag: "latest"   # replaced at deploy time (quoted: a SHA like 7318e88 is a number in YAML)
+  - name: ghcr.io/ushalabs/visabridge-web
+    newTag: "latest"   # replaced at deploy time (quoted: a SHA like 7318e88 is a number in YAML)

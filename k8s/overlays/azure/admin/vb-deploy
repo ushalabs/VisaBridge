@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# FIXED deploy entrypoint, installed root-owned at /usr/local/bin/vb-deploy and used as the SSH forced command of the CI
+# key (user "vbdeploy", no sudo). Nothing in the uploaded archive is ever executed: the archive is treated as data
+# (YAML), and everything that runs here is this file, which the key cannot modify.
+#   ssh vbdeploy@host "deploy <commit-sha>" < k8s.tgz
+# Defence in depth: (1) the only accepted input is a hex tag; (2) the archive is size-capped, path-checked and must
+# contain only regular files and directories under k8s/; (3) manifests are applied with a kubeconfig that is limited
+# to the visabridge namespace (admin/deployer-rbac.yaml) and the namespace enforces Pod Security "restricted".
+set -euo pipefail
+umask 077
+export KUBECONFIG="$HOME/.kube/config"
+NS=visabridge
+MAX_BYTES=5242880
+deny() { echo "denied: $1" >&2; exit 2; }
+
+read -r cmd tag extra <<<"${SSH_ORIGINAL_COMMAND:-}"
+[[ "$cmd" == deploy && -z "${extra:-}" && "${tag:-}" =~ ^[0-9a-f]{7,40}$ ]] || deny "usage: deploy <hex commit sha>"
+
+d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
+head -c $((MAX_BYTES + 1)) > "$d/in.tgz"
+(( $(stat -c %s "$d/in.tgz") <= MAX_BYTES )) || deny "archive too large"
+tar tzf "$d/in.tgz" > "$d/list" || deny "unreadable archive"
+grep -qvE '^k8s(/|$)' "$d/list" && deny "archive may only contain k8s/"
+grep -qE '(^|/)\.\.(/|$)' "$d/list" && deny "path traversal"
+mkdir "$d/src"
+tar xzf "$d/in.tgz" -C "$d/src" --no-same-owner --no-same-permissions
+[[ -z "$(find "$d/src" ! -type f ! -type d -print -quit)" ]] || deny "links and special files are not allowed"
+[[ -f "$d/src/k8s/overlays/azure/kustomization.yaml" ]] || deny "missing overlay"
+
+# Pin the image tag by wrapping the uploaded overlay (no editing of uploaded files).
+mkdir "$d/pin"
+cat > "$d/pin/kustomization.yaml" <<YAML
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../src/k8s/overlays/azure]
+images:
+  - {name: ghcr.io/ushalabs/visabridge-api, newTag: "$tag"}
+  - {name: ghcr.io/ushalabs/visabridge-web, newTag: "$tag"}
+YAML
+
+kubectl kustomize "$d/pin" > "$d/rendered.yaml"
+kubectl -n "$NS" delete job visabridge-migrate --ignore-not-found --wait=true
+kubectl apply -f "$d/rendered.yaml"
+kubectl -n "$NS" wait --for=condition=complete job/visabridge-migrate --timeout=600s || {
+  kubectl -n "$NS" logs job/visabridge-migrate --all-containers --tail=50; exit 1; }
+# New pods wait in an init container for the schema; old pods serve until new ones are Ready (maxUnavailable 0).
+for x in api web worker scheduler; do
+  kubectl -n "$NS" rollout status "deploy/visabridge-$x" --timeout=600s
+done
+kubectl -n "$NS" get pods
+echo "deployed tag $tag"

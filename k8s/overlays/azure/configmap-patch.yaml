@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: visabridge-config
+  namespace: visabridge
+data:
+  VB_PUBLIC_BASE_URL: https://visabridge-z3wfj.centralindia.cloudapp.azure.com
+  VB_COOKIE_SECURE: "true"
+  # K3s default pod CIDR; Traefik and the web pods are the only proxies in front of the API.
+  VB_TRUSTED_PROXIES: 10.42.0.0/16
