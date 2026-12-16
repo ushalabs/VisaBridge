@@ -137,36 +137,54 @@ HTTP to HTTPS redirect, and the public URL, secure cookies and K3s pod CIDR in t
 
 ### One-time VM setup (already done for the live VM)
 
+Run as the VM admin user (key `$HOME\.ssh\visabridge_azure`), from the repo root. First create the CI key pair, then upload `k8s/`
+and run the admin bootstrap with its public half:
+
 ```powershell
-# from the repo root, with the VM's admin key
-tar czf - k8s | ssh -i $HOME\.ssh\visabridge_azure azureuser@<fqdn> "mkdir -p ~/stage && tar xzf - -C ~/stage"
-ssh -i $HOME\.ssh\visabridge_azure azureuser@<fqdn> "bash ~/stage/k8s/overlays/azure/bootstrap.sh"
+ssh-keygen -t ed25519 -N '""' -C visabridge-ci-deploy -f $HOME\.ssh\visabridge_deploy
+tar czf - k8s | ssh -i $HOME\.ssh\visabridge_azure azureuser@<fqdn> "rm -rf ~/stage && mkdir ~/stage && tar xzf - -C ~/stage"
+ssh -i $HOME\.ssh\visabridge_azure azureuser@<fqdn> "DEPLOY_PUBKEY='$(Get-Content $HOME\.ssh\visabridge_deploy.pub)' bash ~/stage/k8s/overlays/azure/admin/bootstrap.sh"
 ```
 
-`bootstrap.sh` installs cert-manager, the Let's Encrypt issuer and creates the application Secret from random values
-generated on the VM (never in git or GitHub). Then install the restricted CI deploy key: copy `k8s/overlays/azure/vb-deploy`
-to `/usr/local/bin/vb-deploy` (mode 755) and append this line to `~/.ssh/authorized_keys` on the VM, using the public key
-of a key pair made with `ssh-keygen -t ed25519 -N "" -f $HOME\.ssh\visabridge_deploy`:
+`admin/bootstrap.sh` installs cert-manager and the Let's Encrypt issuer, creates the namespace (with its Pod Security
+label `restricted`) and the application Secret from random values generated on the VM (never in git or GitHub), and sets
+up the restricted CI deploy identity described below. Re-run it to update `vb-deploy`; changes to `admin/` are never
+applied by CD.
 
-```
-restrict,command="/usr/local/bin/vb-deploy" ssh-ed25519 AAAA... visabridge-ci-deploy
-```
+### What the CI key can and cannot do
 
-That key can only run the deploy script; any other command is refused.
+The CI key logs in as the no-sudo user `vbdeploy` and is bound by `restrict,command="/usr/local/bin/vb-deploy"`. There is
+no shell, no port forwarding and no other command.
+
+- `/usr/local/bin/vb-deploy` is a **fixed, root-owned** script (from `admin/vb-deploy`). The key cannot change it.
+- Its only input is `deploy <commit-sha>` (hex, 7-40 characters) plus a `k8s/` archive on stdin. The archive is size-capped,
+  must contain only regular files and directories under `k8s/`, and is **treated as data**: nothing in it is ever executed
+  (a modified `deploy.sh`, `vb-deploy` or `bootstrap.sh` inside the archive is just a file that is ignored).
+- The image tag is pinned by a wrapper kustomization written by the fixed script, not by editing uploaded files.
+- Manifests are applied with a kubeconfig for the `vb-deployer` ServiceAccount (`admin/deployer-rbac.yaml`), which can manage
+  the app's Deployments, StatefulSets, Jobs, Services, ConfigMaps, PVCs, Ingresses, PDBs and Traefik Middlewares **in the
+  `visabridge` namespace only**. It cannot read Secrets, create pods directly, touch RBAC, the namespace or anything
+  cluster-wide, and the namespace's `restricted` Pod Security level rejects privileged or host-level pods.
+- Uploaded manifests can still change the application itself, which is what a deployment is. Protect `main` accordingly.
+
+Tested on the live VM: arbitrary commands, a non-hex tag, shell injection in the tag, a symlink archive, a path-traversal
+archive and an archive with files outside `k8s/` are all refused; an archive containing tampered scripts deploys normally
+and none of them runs; `kubectl auth can-i` is `no` for secrets, namespaces, RBAC and nodes; and a privileged
+Deployment is blocked by Pod Security.
 
 ### Continuous deployment
 
 The `deploy` job in `.github/workflows/cicd.yml` runs on pushes to `main` after the `images` job has scanned and pushed
-both images. It sends `k8s/` to the VM over SSH; `deploy.sh` pins the image tag to the 7-character commit SHA, deletes
-and re-runs the migration Job, waits for it, then waits for every Deployment rollout (`maxUnavailable: 0`, so the old pods serve
-until the new ones are Ready) and the job finishes with an HTTPS smoke test. Migrations run while the previous release is
-still serving, so keep them backward compatible (add first, remove in a later release).
+both images. It sends `k8s/` to the VM over SSH as `vbdeploy`; the fixed `vb-deploy` pins the image tag to the 7-character
+commit SHA, deletes and re-runs the migration Job, waits for it, then waits for every Deployment rollout
+(`maxUnavailable: 0`, so the old pods serve until the new ones are Ready). The job ends with an HTTPS smoke test.
+Migrations run while the previous release is still serving, so keep them backward compatible (add first, remove in a later release).
 
 ### GitHub secrets to add (Settings > Secrets and variables > Actions)
 
 | Secret | Value | How to create it |
 |---|---|---|
-| `DEPLOY_SSH_KEY` | private half of the CI deploy key | `gh secret set DEPLOY_SSH_KEY < $HOME\.ssh\visabridge_deploy` (PowerShell: `Get-Content -Raw $HOME\.ssh\visabridge_deploy \| gh secret set DEPLOY_SSH_KEY`) |
+| `DEPLOY_SSH_KEY` | private half of the CI deploy key (user `vbdeploy`) | `gh secret set DEPLOY_SSH_KEY < $HOME\.ssh\visabridge_deploy` (PowerShell: `Get-Content -Raw $HOME\.ssh\visabridge_deploy \| gh secret set DEPLOY_SSH_KEY`) |
 | `DEPLOY_HOST` | `visabridge-z3wfj.centralindia.cloudapp.azure.com` | `gh secret set DEPLOY_HOST --body visabridge-z3wfj.centralindia.cloudapp.azure.com` |
 | `DEPLOY_KNOWN_HOSTS` | the VM's SSH host key (pins the server so the job cannot be pointed at an impostor) | `ssh-keyscan -t ed25519 visabridge-z3wfj.centralindia.cloudapp.azure.com \| gh secret set DEPLOY_KNOWN_HOSTS` |
 

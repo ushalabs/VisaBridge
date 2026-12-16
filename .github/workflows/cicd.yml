@@ -129,7 +129,7 @@ jobs:
           SHORT_SHA="${GITHUB_SHA::7}"
           # The VM-side forced command extracts k8s/, pins the image tag, runs the migration Job and waits for rollouts.
           tar czf - k8s | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o ServerAliveInterval=30 "azureuser@${DEPLOY_HOST}" "deploy ${SHORT_SHA}"
+            -o ServerAliveInterval=30 "vbdeploy@${DEPLOY_HOST}" "deploy ${SHORT_SHA}"
       - name: Smoke test
         run: |
           for i in 1 2 3 4 5 6; do

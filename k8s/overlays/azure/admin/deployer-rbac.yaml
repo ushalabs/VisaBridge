@@ -1,0 +1,50 @@
+# Identity used by CI deploys: may manage the application's own objects in the visabridge namespace and nothing else.
+# No Secrets, no RBAC objects, no ServiceAccounts, no namespace or cluster-scoped objects. Applied by an admin (bootstrap.sh),
+# never by CD. Pods stay subject to the namespace's "restricted" Pod Security level, which this identity cannot change.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: vb-deployer, namespace: visabridge}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vb-deployer-token
+  namespace: visabridge
+  annotations: {kubernetes.io/service-account.name: vb-deployer}
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: vb-deployer, namespace: visabridge}
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, services, persistentvolumeclaims]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, replicasets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [traefik.io]
+    resources: [middlewares]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: vb-deployer, namespace: visabridge}
+subjects:
+  - {kind: ServiceAccount, name: vb-deployer, namespace: visabridge}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: vb-deployer}
