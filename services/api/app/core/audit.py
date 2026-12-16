@@ -2,7 +2,7 @@
 import hashlib
 import json
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, String, select, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -43,7 +43,7 @@ def record(db: Session, action: str, *, actor=None, resource_type: str | None = 
 
 def _digest(ev: AuditEvent) -> str:
     payload = json.dumps({
-        "id": str(ev.id), "at": ev.at.isoformat(), "actor": str(ev.actor_user_id), "action": ev.action,
+        "id": str(ev.id), "at": ev.at.astimezone(UTC).isoformat(), "actor": str(ev.actor_user_id), "action": ev.action,
         "rt": ev.resource_type, "rid": ev.resource_id, "case": str(ev.case_id), "meta": ev.meta,
         "prev": ev.prev_hash,
     }, sort_keys=True, default=str)
