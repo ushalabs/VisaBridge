@@ -24,7 +24,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/app/notifications", label: t(lang, "notifications") },
     { href: "/app/billing", label: t(lang, "billing") },
     { href: "/app/account", label: t(lang, "account") },
-    ...(user.roles.some((r) => r === "reviewer" || r === "attorney") ? [{ href: "/app/reviewer", label: t(lang, "reviewer") }] : []),
     ...(user.roles.some((r) => r === "admin" || r === "ops") ? [{ href: "/app/admin", label: t(lang, "admin") }] : []),
   ];
 

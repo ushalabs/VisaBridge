@@ -9,16 +9,31 @@ export function money(value: string | null | undefined, currency = "USD"): strin
   return `${neg ? "-" : ""}${sym}${grouped}.${cents}`;
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export function isoDate(value: string | null | undefined): string {
   if (!value) return "—";
   const [y, m, d] = value.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return value;
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${d} ${months[m - 1]} ${y}`;
+  return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+// "2026-12-01" or "2026-12" -> "Dec 2026". Parsed from the ISO string, never via Date (no timezone shift).
+export function monthYear(value: string | null | undefined): string {
+  if (!value) return "—";
+  const [y, m] = value.slice(0, 7).split("-").map(Number);
+  if (!y || !m || m < 1 || m > 12) return value;
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+// Acronyms that must stay upper-case in labels built from snake_case keys.
+const ACRONYMS: Record<string, string> = { nvc: "NVC" };
+
 export function humanize(key: string): string {
-  return key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  return key
+    .replace(/_/g, " ")
+    .replace(/\b[a-z0-9]+\b/gi, (w) => ACRONYMS[w.toLowerCase()] ?? w)
+    .replace(/^\w/, (c) => c.toUpperCase());
 }
 
 export type StatusTone = "neutral" | "info" | "warn" | "danger" | "ok" | "accent";

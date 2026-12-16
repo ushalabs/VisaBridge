@@ -1,4 +1,5 @@
 "use client";
+import { QRCodeSVG } from "qrcode.react";
 import { FormEvent, useState } from "react";
 import { Alert, Badge, ConfirmDialog, ErrorState, Field, Loading, PageHeader, Section } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -57,8 +58,15 @@ export default function Account() {
       <Section title="Two-step verification">
         {user.mfa_enabled ? <p><Badge tone="ok">On</Badge> An authenticator code is required when you sign in.</p> : enroll ? (
           <form onSubmit={activate} className="grid max-w-md gap-3">
-            <p className="text-sm">Add this key to an authenticator app (manual entry), then enter the 6-digit code it shows.</p>
-            <code className="break-all rounded bg-[var(--color-paper)] p-2 text-sm" data-testid="mfa-secret">{enroll.secret}</code>
+            <p className="text-sm">Scan this QR code with an authenticator app, then enter the 6-digit code it shows.</p>
+            {/* Rendered locally as SVG from the otpauth URI; the secret is never sent to a third-party QR service. */}
+            <div className="w-fit rounded border border-[var(--color-line)] bg-white p-3" data-testid="mfa-qr">
+              <QRCodeSVG value={enroll.otpauth_uri} size={192} level="M" marginSize={0} title="Authenticator setup QR code" />
+            </div>
+            <details className="text-sm">
+              <summary className="cursor-pointer">Can&apos;t scan? Enter the key manually</summary>
+              <code className="mt-2 block break-all rounded bg-[var(--color-paper)] p-2 text-sm" data-testid="mfa-secret">{enroll.secret}</code>
+            </details>
             <Field label="Code" name="code"><input id="code" name="code" inputMode="numeric" pattern="\d{6}" required /></Field>
             <button className="btn btn-primary w-fit">Turn on</button>
           </form>

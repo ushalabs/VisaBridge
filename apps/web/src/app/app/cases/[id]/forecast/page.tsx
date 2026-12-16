@@ -1,6 +1,6 @@
 "use client";
 import { Alert, Badge, Empty, ErrorState, Loading, Section, SourceLine } from "@/components/ui";
-import { humanize, isoDate } from "@/lib/format";
+import { humanize, isoDate, monthYear } from "@/lib/format";
 import { useLoad } from "@/lib/session";
 import { useCase } from "../CaseContext";
 
@@ -34,7 +34,7 @@ export default function Forecast() {
       <Section title="Observations">
         {!data.observations.length ? <Empty>No observations recorded for this post and class.</Empty> : (
           <table className="table"><thead><tr><th>Observed</th><th>Status</th><th>DQ month being scheduled</th><th>Source</th></tr></thead>
-            <tbody>{[...data.observations].reverse().map((o) => <tr key={o.observed_on + o.provenance}><td>{isoDate(o.observed_on)}</td><td>{humanize(o.status)}</td><td>{o.dq_month ? isoDate(o.dq_month).slice(3) : "—"}</td><td><Badge>{humanize(o.provenance)}</Badge></td></tr>)}</tbody></table>
+            <tbody>{[...data.observations].reverse().map((o) => <tr key={o.observed_on + o.provenance}><td>{isoDate(o.observed_on)}</td><td>{humanize(o.status)}</td><td>{o.dq_month ? monthYear(o.dq_month) : "—"}</td><td><Badge>{humanize(o.provenance)}</Badge></td></tr>)}</tbody></table>
         )}
       </Section>
     </>
