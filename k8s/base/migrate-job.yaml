@@ -1,0 +1,56 @@
+# Runs Alembic migrations and imports the versioned policy datasets. Idempotent.
+# Jobs are immutable: delete it before re-applying (see README), e.g. after changing the image tag.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: visabridge-migrate
+  namespace: visabridge
+  labels: {app.kubernetes.io/name: migrate, app.kubernetes.io/part-of: visabridge}
+spec:
+  backoffLimit: 4
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: migrate, app.kubernetes.io/part-of: visabridge}
+    spec:
+      restartPolicy: OnFailure
+      imagePullSecrets: [{name: ghcr-pull}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: wait-for-db
+          image: ghcr.io/ushalabs/visabridge-api
+          command: ["python", "/scripts/wait_for_db.py"]
+          envFrom: [{configMapRef: {name: visabridge-config}}]
+          env: &dbenv
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: db-password}}
+            - name: VB_DATABASE_URL
+              value: postgresql+psycopg://vb:$(DB_PASSWORD)@visabridge-db:5432/vb
+            - name: VB_FIELD_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: field-encryption-key}}
+            - name: VB_BILLING_TEST_WEBHOOK_SECRET
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: billing-webhook-secret}}
+          volumeMounts: [{name: scripts, mountPath: /scripts, readOnly: true}]
+          resources: &small
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: &sc
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+      containers:
+        - name: migrate
+          image: ghcr.io/ushalabs/visabridge-api
+          command: ["sh", "-c", "alembic upgrade head && python -m app.cli policies-import"]
+          envFrom: [{configMapRef: {name: visabridge-config}}]
+          env: *dbenv
+          resources: *small
+          securityContext: *sc
+      volumes:
+        - name: scripts
+          configMap: {name: visabridge-scripts}

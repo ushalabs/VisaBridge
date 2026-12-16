@@ -1,0 +1,20 @@
+# Only the web tier is exposed; it proxies /api/* to the ClusterIP-only API service.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: visabridge
+  namespace: visabridge
+  labels: {app.kubernetes.io/part-of: visabridge}
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 12m   # API upload limit is 10 MiB
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: visabridge.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: visabridge-web, port: {name: http}}
+  # For TLS: add a tls: section with a cert Secret (e.g. issued by cert-manager) and set VB_COOKIE_SECURE=true.

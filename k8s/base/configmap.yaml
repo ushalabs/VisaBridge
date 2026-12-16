@@ -1,0 +1,23 @@
+# Non-secret settings shared by the API, worker, scheduler and the migration/seed jobs.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: visabridge-config
+  namespace: visabridge
+data:
+  # Lets the helper scripts (run as /scripts/*.py) import the app package.
+  PYTHONPATH: /app
+  # staging = production-grade validation (encryption key required, dev endpoints and rate-limit scaling refused).
+  VB_ENV: staging
+  VB_LOG_LEVEL: INFO
+  VB_STORAGE_DIR: /var/lib/visabridge/storage
+  # Public URL users reach the web tier on (used in e-mailed links). Change it for your host / TLS.
+  VB_PUBLIC_BASE_URL: http://visabridge.localhost:8080
+  # The web pods are the only reverse proxy in front of the API. Set this to your cluster's pod CIDR
+  # (kind default 10.244.0.0/16) so X-Forwarded-For is trusted from them and from nobody else.
+  VB_TRUSTED_PROXIES: 10.244.0.0/16
+  # Plain HTTP on kind. Set to "true" once the Ingress terminates TLS.
+  VB_COOKIE_SECURE: "false"
+  VB_ENABLE_DEV_ENDPOINTS: "false"
+  # No mail server in this stack: e-mail is not delivered unless you set VB_SMTP_HOST (see README).
+  VB_SMTP_HOST: ""

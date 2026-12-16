@@ -1,0 +1,73 @@
+# Enqueues periodic jobs. Exactly one instance: it holds a Postgres advisory lock and Recreate guarantees the old pod
+# is gone before the new one starts, so a rollout never runs two schedulers.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: visabridge-scheduler
+  namespace: visabridge
+  labels: {app.kubernetes.io/name: scheduler, app.kubernetes.io/part-of: visabridge}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app.kubernetes.io/name: scheduler}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: scheduler, app.kubernetes.io/part-of: visabridge}
+    spec:
+      imagePullSecrets: [{name: ghcr-pull}]
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: wait-for-migration
+          image: ghcr.io/ushalabs/visabridge-api
+          command: ["python", "/scripts/wait_for_migration.py"]
+          envFrom: [{configMapRef: {name: visabridge-config}}]
+          env: &dbenv
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: db-password}}
+            - name: VB_DATABASE_URL
+              value: postgresql+psycopg://vb:$(DB_PASSWORD)@visabridge-db:5432/vb
+            - name: VB_FIELD_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: field-encryption-key}}
+            - name: VB_BILLING_TEST_WEBHOOK_SECRET
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: billing-webhook-secret}}
+          volumeMounts: [{name: scripts, mountPath: /scripts, readOnly: true}]
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+      containers:
+        - name: scheduler
+          image: ghcr.io/ushalabs/visabridge-api
+          command: ["python", "-m", "app.worker", "scheduler"]
+          envFrom: [{configMapRef: {name: visabridge-config}}]
+          env: *dbenv
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+          readinessProbe:
+            exec: {command: ["python", "/scripts/db_ready.py"]}
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 192Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: scripts
+          configMap: {name: visabridge-scripts}
+        - name: tmp
+          emptyDir: {}

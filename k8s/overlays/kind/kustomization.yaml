@@ -1,0 +1,10 @@
+# Overlay for the local kind cluster:  kubectl apply -k k8s/overlays/kind
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - nfs.yaml
+patches:
+  - target: {kind: PersistentVolumeClaim, name: visabridge-documents}
+    patch: |-
+      - {op: add, path: /spec/storageClassName, value: kind-nfs}

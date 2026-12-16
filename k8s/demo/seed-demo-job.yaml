@@ -1,0 +1,43 @@
+# OPTIONAL. Creates synthetic demo accounts and a synthetic case (no real people or data). The password is generated
+# and printed once in the job log:  kubectl -n visabridge logs job/visabridge-seed-demo
+# Not part of the base kustomization; apply it explicitly:  kubectl apply -f k8s/demo/seed-demo-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: visabridge-seed-demo
+  namespace: visabridge
+  labels: {app.kubernetes.io/name: seed-demo, app.kubernetes.io/part-of: visabridge}
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: seed-demo, app.kubernetes.io/part-of: visabridge}
+    spec:
+      restartPolicy: Never
+      imagePullSecrets: [{name: ghcr-pull}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: seed
+          image: ghcr.io/ushalabs/visabridge-api:latest
+          command: ["python", "-m", "app.cli", "seed-demo"]
+          envFrom: [{configMapRef: {name: visabridge-config}}]
+          env:
+            - {name: VB_ALLOW_DEMO_SEED, value: "true"}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: db-password}}
+            - name: VB_DATABASE_URL
+              value: postgresql+psycopg://vb:$(DB_PASSWORD)@visabridge-db:5432/vb
+            - name: VB_FIELD_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: field-encryption-key}}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true

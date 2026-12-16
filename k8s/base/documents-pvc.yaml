@@ -1,0 +1,14 @@
+# Uploaded documents. The API writes them and the worker reads them for extraction, and both run as several pods,
+# so the volume must be ReadWriteMany. On a real cluster set storageClassName to an RWX class (NFS, EFS, Filestore,
+# Azure Files, CephFS). The kind overlay (k8s/kind) provides RWX with an in-cluster NFS server.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: visabridge-documents
+  namespace: visabridge
+  labels: {app.kubernetes.io/part-of: visabridge}
+spec:
+  accessModes: [ReadWriteMany]
+  # storageClassName: <RWX class>   (omit to use the cluster default)
+  resources:
+    requests: {storage: 5Gi}
