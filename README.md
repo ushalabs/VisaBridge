@@ -333,17 +333,6 @@ make verify       # all of the above
 Windows: `.\scripts\vb.ps1 test`, etc. Common issue: if Docker Desktop is not running, Compose and the test database
 fail with `dockerDesktopLinuxEngine ... cannot find the file` — start Docker Desktop and retry.
 
-## Team contributions
-
-Fill in one row per team member.
-
-| Name | Role | Main contributions | Key commits / PRs |
-|---|---|---|---|
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-
 ## Sources
 
 Official sources and the date each dataset was verified are listed in [docs/POLICY_REGISTRY.md](docs/POLICY_REGISTRY.md).
