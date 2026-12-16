@@ -1,0 +1,46 @@
+# Small helpers run from the API image by init containers and probes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: visabridge-scripts
+  namespace: visabridge
+data:
+  wait_for_db.py: |
+    import sys, time
+    from sqlalchemy import create_engine, text
+    from app.core.config import get_settings
+    e = create_engine(get_settings().database_url)
+    for _ in range(120):
+        try:
+            with e.connect() as c:
+                c.execute(text("SELECT 1"))
+            print("database reachable"); sys.exit(0)
+        except Exception as ex:  # noqa: BLE001
+            print("waiting for database:", type(ex).__name__); time.sleep(2)
+    sys.exit(1)
+  wait_for_migration.py: |
+    # Blocks until the database schema is at the Alembic head shipped in this image.
+    import sys, time
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from sqlalchemy import create_engine, text
+    from app.core.config import get_settings
+    head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+    e = create_engine(get_settings().database_url)
+    for _ in range(180):
+        try:
+            with e.connect() as c:
+                cur = c.execute(text("SELECT version_num FROM alembic_version")).scalar()
+            if cur == head:
+                print("schema at head", head); sys.exit(0)
+            print("schema at", cur, "waiting for", head)
+        except Exception as ex:  # noqa: BLE001
+            print("waiting for schema:", type(ex).__name__)
+        time.sleep(2)
+    sys.exit(1)
+  db_ready.py: |
+    # Readiness check for worker/scheduler, which have no HTTP port.
+    from sqlalchemy import create_engine, text
+    from app.core.config import get_settings
+    with create_engine(get_settings().database_url).connect() as c:
+        c.execute(text("SELECT 1"))

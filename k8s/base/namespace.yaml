@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: visabridge
+  labels:
+    app.kubernetes.io/part-of: visabridge
+    pod-security.kubernetes.io/enforce: restricted

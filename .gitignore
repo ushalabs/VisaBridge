@@ -39,3 +39,7 @@ crash.log
 kubeconfig*
 # test and local storage at any depth
 var/
+
+# Kubernetes: never commit filled-in secrets
+k8s/**/secret.yaml
+k8s/**/*.secret.yaml

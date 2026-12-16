@@ -1,0 +1,80 @@
+# Background job processor (document extraction, e-mail, notifications). Safe to run several replicas:
+# jobs are claimed with SELECT ... FOR UPDATE SKIP LOCKED. It reads the same documents volume as the API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: visabridge-worker
+  namespace: visabridge
+  labels: {app.kubernetes.io/name: worker, app.kubernetes.io/part-of: visabridge}
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app.kubernetes.io/name: worker}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: worker, app.kubernetes.io/part-of: visabridge}
+    spec:
+      imagePullSecrets: [{name: ghcr-pull}]
+      terminationGracePeriodSeconds: 40   # worker finishes its current batch on SIGTERM
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: wait-for-migration
+          image: ghcr.io/ushalabs/visabridge-api
+          command: ["python", "/scripts/wait_for_migration.py"]
+          envFrom: [{configMapRef: {name: visabridge-config}}]
+          env: &dbenv
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: db-password}}
+            - name: VB_DATABASE_URL
+              value: postgresql+psycopg://vb:$(DB_PASSWORD)@visabridge-db:5432/vb
+            - name: VB_FIELD_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: field-encryption-key}}
+            - name: VB_BILLING_TEST_WEBHOOK_SECRET
+              valueFrom: {secretKeyRef: {name: visabridge-secrets, key: billing-webhook-secret}}
+          volumeMounts: [{name: scripts, mountPath: /scripts, readOnly: true}]
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+      containers:
+        - name: worker
+          image: ghcr.io/ushalabs/visabridge-api
+          command: ["python", "-m", "app.worker", "worker"]
+          envFrom: [{configMapRef: {name: visabridge-config}}]
+          env: *dbenv
+          volumeMounts:
+            - {name: documents, mountPath: /var/lib/visabridge/storage}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+          # No HTTP port. Readiness = can reach the database. No liveness probe on purpose: a database blip
+          # must not restart every worker; the loop keeps retrying by itself.
+          readinessProbe:
+            exec: {command: ["python", "/scripts/db_ready.py"]}
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: scripts
+          configMap: {name: visabridge-scripts}
+        - name: documents
+          persistentVolumeClaim: {claimName: visabridge-documents}
+        - name: tmp
+          emptyDir: {}
