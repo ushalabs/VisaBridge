@@ -168,3 +168,14 @@ def test_passwordless_access_denied(new_client):
     c = new_client()
     assert c.get("/api/cases").status_code == 401
     assert PASSWORD
+
+
+def test_audit_chain_ignores_db_timezone(client, db):
+    from sqlalchemy import text
+
+    from app.core.audit import verify_chain
+
+    register_and_login(client)
+    db.execute(text("SET TIME ZONE 'Asia/Karachi'"))
+    ok, n = verify_chain(db)
+    assert ok and n >= 1
