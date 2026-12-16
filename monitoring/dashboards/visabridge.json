@@ -814,13 +814,13 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{namespace=\"visabridge\"}",
+          "expr": "{namespace=\"visabridge\"} |= `$search`",
           "maxLines": 200,
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Live logs (visabridge namespace)",
+      "title": "Live logs (visabridge namespace) \u2014 filter: \"$search\"",
       "type": "logs"
     }
   ],
@@ -830,7 +830,27 @@
     "visabridge"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Case-sensitive text to match in the live log panel (empty = all lines)",
+        "hide": 0,
+        "label": "Log search",
+        "name": "search",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      }
+    ]
   },
   "time": {
     "from": "now-30m",
@@ -839,5 +859,5 @@
   "timezone": "browser",
   "title": "VisaBridge overview",
   "uid": "visabridge-overview",
-  "version": 1
+  "version": 2
 }

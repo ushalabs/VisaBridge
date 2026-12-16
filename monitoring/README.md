@@ -49,7 +49,9 @@ Safe to re-run. A new dashboard JSON is picked up by Grafana within about a minu
 `dashboards/visabridge.json` (uid `visabridge-overview`) is the JSON exported from the running Grafana. Panels: API pods up,
 request rate (total and by status class), 5xx rate, P95 and P99 latency (from the API's own
 `vb_http_request_seconds` histogram), alert state, pod CPU and memory, node CPU and memory, and a live Loki log panel
-(`{namespace="visabridge"}`, refreshes every 5 s). Latency, rate and error panels read the API metrics, which are kept in
+(`{namespace="visabridge"} |= `$search``, refreshes every 5 s). The **Log search** text box at the top filters
+that panel to lines containing the text (case-sensitive, literal; empty shows everything). It is a LogQL raw string, so
+quotes and backslashes in the search need no escaping. Latency, rate and error panels read the API metrics, which are kept in
 memory per pod, so a restarted pod starts its counters at zero (Prometheus handles this in `rate()`).
 
 ## The alert
