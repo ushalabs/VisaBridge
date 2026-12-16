@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check app tests
       - run: python -m pytest --cov --cov-report=term
@@ -45,6 +47,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -88,6 +92,10 @@ jobs:
           build-args: |
             RELEASE_VERSION=${{ env.SHORT_SHA }}
             GIT_COMMIT=${{ github.sha }}
+          # Layer cache in the GitHub Actions cache, one scope per image. Unchanged dependency layers (pip install,
+          # npm ci) are reused, so a code-only change rebuilds only the last layers. PR runs can read main's cache.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.IMAGE }}:${{ env.SHORT_SHA }}

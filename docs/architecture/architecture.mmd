@@ -1,0 +1,74 @@
+%% VisaBridge delivery and runtime architecture: GitHub -> CI/CD -> GHCR -> K3s on Azure -> monitoring.
+%% Source of architecture.png and architecture.svg. Regenerate with:  powershell -File docs/architecture/render.ps1
+%%{init: {"theme": "base", "flowchart": {"nodeSpacing": 40, "rankSpacing": 50, "curve": "basis", "wrappingWidth": 320},
+         "themeVariables": {"fontSize": "17px", "fontFamily": "Segoe UI, Arial, sans-serif",
+                            "primaryColor": "#f0f5ff", "primaryBorderColor": "#2f54eb", "lineColor": "#434343"}}}%%
+flowchart TB
+    dev([Developer])
+    user([Browser user])
+    evaluator([Evaluator])
+
+    subgraph GH["① GitHub"]
+        direction LR
+        repo["Repository<br/>ushalabs/VisaBridge<br/>pull request → main"]
+        subgraph CI["② GitHub Actions · .github/workflows/cicd.yml"]
+            direction LR
+            apiJob["api<br/>ruff + pytest<br/>(Postgres service)"]
+            webJob["web<br/>lint · typecheck<br/>test · build"]
+            imgJob["images<br/>buildx + GHA cache<br/>Trivy scan<br/>push :sha + :latest (main)"]
+            depJob["deploy (main only)<br/>SSH as vbdeploy → vb-deploy<br/>migrate Job → rollout<br/>HTTPS smoke test"]
+        end
+        repo --> apiJob & webJob
+        apiJob & webJob --> imgJob --> depJob
+    end
+
+    ghcr[("③ GHCR<br/>ghcr.io/ushalabs/visabridge-api<br/>ghcr.io/ushalabs/visabridge-web")]
+
+    subgraph AZ["④ Azure · rg-visabridge · Central India"]
+        nsg{{"NSG + static public IP + DNS label<br/>inbound 22 · 80 · 443 only"}}
+        subgraph VM["VM Standard_B2s_v2 · Ubuntu 24.04 · K3s single node"]
+            traefik["Traefik ingress · HTTP → HTTPS<br/>TLS by cert-manager + Let's Encrypt"]
+            subgraph NSAPP["namespace visabridge · Pod Security restricted"]
+                web["web ×2<br/>Next.js"]
+                api["api ×2<br/>FastAPI · 1 process per pod"]
+                worker["worker ×2<br/>jobs, document extraction"]
+                sched["scheduler ×1<br/>advisory lock"]
+                mig["migrate Job<br/>Alembic + policies"]
+                pg[("PostgreSQL 16<br/>StatefulSet + PVC")]
+                docs[("documents PVC<br/>shared by api + worker")]
+            end
+            subgraph NSMON["⑤ namespace monitoring"]
+                graf["Grafana /grafana<br/>read-only viewer login"]
+                prom["Prometheus<br/>alert: 5xx > 5% for 2 min"]
+                loki["Loki<br/>72 h logs"]
+                promtail["Promtail"]
+                nodeexp["node-exporter<br/>+ kubelet cAdvisor"]
+            end
+        end
+    end
+
+    dev -- "git push / PR" --> repo
+    imgJob -- "push images" --> ghcr
+    depJob -- "SSH, restricted forced command" --> nsg
+    ghcr -- "pull :sha" --> VM
+    user -- "HTTPS /" --> nsg
+    evaluator -- "HTTPS /grafana" --> nsg
+    nsg --> traefik
+    traefik --> web
+    traefik --> graf
+    web -- "/api/* proxy" --> api
+    api & worker & sched & mig --> pg
+    api & worker --> docs
+    prom -. "scrape /metrics" .-> api
+    prom -. "pod + node metrics" .-> nodeexp
+    promtail -. "pod logs" .-> loki
+    graf --> prom & loki
+
+    classDef actor fill:#fff7e6,stroke:#d48806,color:#000,stroke-width:2px
+    class dev,user,evaluator actor
+    style GH fill:#fafafa,stroke:#595959,stroke-width:2px
+    style CI fill:#f6ffed,stroke:#389e0d,stroke-width:2px
+    style AZ fill:#e6f7ff,stroke:#0050b3,stroke-width:2px
+    style VM fill:#ffffff,stroke:#0050b3
+    style NSAPP fill:#f9f0ff,stroke:#722ed1,stroke-width:2px
+    style NSMON fill:#fff1f0,stroke:#cf1322,stroke-width:2px
