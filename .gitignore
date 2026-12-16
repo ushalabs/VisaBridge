@@ -37,3 +37,5 @@ tests/e2e/playwright-report/
 crash.log
 # kube
 kubeconfig*
+# test and local storage at any depth
+var/
