@@ -14,7 +14,7 @@ review sign-offs, policy datasets, deployment credentials.
 | T7 | Webhook spoofing/replay | forged billing event | HMAC-SHA256 signature, timestamp tolerance, idempotency key unique constraint | `test_billing::test_forged_webhook` |
 | T8 | SSRF via source ingestion | admin-supplied URL | host allowlist (travel.state.gov, uscis.gov), no redirects off-allowlist, timeouts, size caps | `test_sources::test_ssrf_blocked` |
 | T9 | Source poisoning | malformed bulletin | schema validation, quarantine, last-known-good retained | `test_visa_bulletin::test_malformed_quarantined` |
-| T10 | Fake professional sign-off | admin shortcut, AI | sign-off only by assigned reviewer with verified credential + MFA; admins cannot sign | `test_reviews::test_admin_cannot_sign` |
+| T10 | Fake professional sign-off | admin shortcut, AI | **Planned** (professional review is not implemented): sign-off only by assigned reviewer with verified credential + MFA; admins cannot sign | planned: `test_reviews::test_admin_cannot_sign` |
 | T11 | Mass assignment | extra JSON fields | Pydantic models with `extra="forbid"` | covered by API tests |
 | T12 | Insider access | admin browsing cases | admin role has no case membership; break-glass not implemented | `test_admin::test_admin_no_case_access` |
 | T13 | Unreviewed policy change | direct publish | two-person publish, regression gate | `test_policies::test_publish_requires_other_approver` |

@@ -20,6 +20,6 @@ Status values: `NOT STARTED`, `IN PROGRESS`, `PASS` (implemented + tests pass), 
 | M13 Guidance | `/api/guidance*`, `/api/cases/{id}/notices` | case → Guidance, case-level notice banner | `test_guidance_and_notices`, e2e `04` | PASS (Urdu summaries are product-written, labelled non-official; AI adapter not built: DISABLED) |
 | M14 Notifications | `/api/notifications*`, worker `monitoring.daily`, bulletin import hook | Notifications page | `test_passport_expiry_*`, `test_preferences_*`, `test_email_notification_*`, `test_cspa_deadline_reminder`, `test_failing_job_dead_letters_*` | PASS (email → local Mailpit only; push/WhatsApp not built) |
 | M15 Interview & arrival | `/api/cases/{id}/interview-prep` | case → Interview & arrival | `test_interview_prep`, e2e `04` | PASS |
-| M16 Max review | — | — | — | NOT STARTED |
+| M16 Max review | — | — | — | PLANNED (not started; no review API or reviewer UI) |
 | M17 Billing | — | — | — | NOT STARTED |
 | M18 Admin & policy ops | — | — | — | NOT STARTED |

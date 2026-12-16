@@ -42,15 +42,15 @@ export default function Family() {
       {msg && <Alert tone="ok">{msg}</Alert>}
       <Section title="Principal and derivatives">
         {list.loading ? <Loading /> : list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data?.length ? <Empty>No family members yet. Start with the principal beneficiary.</Empty> : (
-          <div className="overflow-x-auto"><table className="table">
-            <thead><tr><th>Name</th><th>Relationship</th><th>Date of birth</th><th>Marital status</th><th>Passport expiry</th><th>Travel</th><th>DS-260</th><th /></tr></thead>
+          <div className="overflow-x-auto"><table className="table table-compact">
+            <thead><tr><th>Name</th><th>Relationship</th><th>Date of birth</th><th>Marital status</th><th>Passport expiry</th><th>Travel</th><th>DS-260</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{list.data.map((a) => (
               <tr key={a.id}>
                 <td>{a.given_name} {a.family_name} {a.role === "principal" && <Badge tone="info">Principal</Badge>}</td>
                 <td>{humanize(a.relationship_to_principal)}</td>
-                <td>{a.date_of_birth === undefined ? <span className="text-xs text-[var(--color-muted)]">Private</span> : isoDate(a.date_of_birth)}</td>
+                <td className="nowrap">{a.date_of_birth === undefined ? <span className="text-xs text-[var(--color-muted)]">Private</span> : isoDate(a.date_of_birth)}</td>
                 <td>{a.marital_status === undefined ? "—" : humanize(a.marital_status ?? "unknown")}</td>
-                <td>{a.passport_expiry === undefined ? "—" : isoDate(a.passport_expiry)}</td>
+                <td className="nowrap">{a.passport_expiry === undefined ? "—" : isoDate(a.passport_expiry)}</td>
                 <td>{humanize(a.accompanying)}</td><td>{humanize(a.ds260_status)}</td>
                 <td>{owner && <button className="text-xs underline" onClick={() => setRemoving(a)}>Remove</button>}</td>
               </tr>))}</tbody></table></div>

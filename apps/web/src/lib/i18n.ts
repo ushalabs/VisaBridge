@@ -13,7 +13,7 @@ const en: Dict = {
   overview: "Overview", family: "Family", finance: "Finance", documents: "Documents", bulletin: "Visa Bulletin",
   forecast: "Interview outlook", status: "Status", cspa: "CSPA", ds260: "DS-260", interview: "Interview & arrival",
   guidance: "Guidance", notifications: "Notifications", review: "Professional review", billing: "Plan & billing",
-  admin: "Admin", reviewer: "Review queue", forms: "Forms",
+  admin: "Admin", forms: "Forms",
   disclaimer: "VisaBridge is not a government agency and does not provide legal advice. Results are informational estimates based on the sources and dates shown.",
   legalNote: "Official instructions are shown in English with a link to the source.",
 };
@@ -22,7 +22,7 @@ const ur: Dict = {
   overview: "جائزہ", family: "خاندان", finance: "مالیات", documents: "دستاویزات", bulletin: "ویزا بلیٹن",
   forecast: "انٹرویو کا اندازہ", status: "اسٹیٹس", cspa: "CSPA", ds260: "DS-260", interview: "انٹرویو اور آمد",
   guidance: "رہنمائی", notifications: "اطلاعات", review: "پیشہ ورانہ جائزہ", billing: "پلان اور بلنگ",
-  admin: "ایڈمن", reviewer: "جائزہ قطار", forms: "فارمز",
+  admin: "ایڈمن", forms: "فارمز",
   disclaimer: "VisaBridge کوئی سرکاری ادارہ نہیں اور قانونی مشورہ نہیں دیتا۔ نتائج دکھائے گئے ذرائع اور تاریخوں پر مبنی معلوماتی اندازے ہیں۔",
   legalNote: "سرکاری ہدایات ماخذ کے لنک کے ساتھ انگریزی میں دکھائی جاتی ہیں۔",
 };
@@ -31,7 +31,7 @@ const urLatn: Dict = {
   overview: "Jaiza", family: "Khandan", finance: "Maaliyat", documents: "Dastavezat", bulletin: "Visa Bulletin",
   forecast: "Interview ka andaza", status: "Status", cspa: "CSPA", ds260: "DS-260", interview: "Interview aur aamad",
   guidance: "Rehnumai", notifications: "Ittilaat", review: "Professional jaiza", billing: "Plan aur billing",
-  admin: "Admin", reviewer: "Review queue", forms: "Forms",
+  admin: "Admin", forms: "Forms",
   disclaimer: "VisaBridge koi sarkari idara nahin aur qanooni mashwara nahin deta. Nataij dikhaye gaye zaraye aur tareekhon par mabni maloomati andaze hain.",
   legalNote: "Sarkari hidayat source ke link ke sath English mein dikhayi jati hain.",
 };

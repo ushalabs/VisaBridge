@@ -30,7 +30,7 @@ export default function CaseLayout({ children }: { children: React.ReactNode }) 
           <span className="text-xs">Your role: {humanize(data.my_role)}</span>
         </p>
       </div>
-      <nav aria-label="Case sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-[var(--color-line)]">
+      <nav aria-label="Case sections" className="mb-6 flex flex-wrap gap-x-1 border-b border-[var(--color-line)]">
         {CASE_TABS.map((tab) => {
           const href = tab.slug ? `${base}/${tab.slug}` : base;
           const active = tab.slug ? path.startsWith(href) : path === base;

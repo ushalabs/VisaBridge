@@ -44,7 +44,7 @@ export default function FinanceOverview() {
       )}
       <Section title="Sponsor households" actions={<a className="btn btn-secondary no-underline hover:no-underline" href={`/api/cases/${c.id}/finance/report`}>Export report</a>}>
         {!data.households.length ? <Empty>No sponsor households yet. Start with the petitioner&apos;s household.</Empty> : (
-          <div className="overflow-x-auto"><table className="table">
+          <div className="overflow-x-auto"><table className="table table-compact">
             <thead><tr><th>Household</th><th>Role</th><th>Your access</th><th>Size</th><th className="num">Threshold</th><th className="num">Income</th><th>Outcome</th></tr></thead>
             <tbody>{data.households.map((h) => {
               const d = h.summary ? determination(h.summary.determination) : null;
@@ -56,7 +56,7 @@ export default function FinanceOverview() {
                   <td>{h.summary?.household_size ?? "—"}</td>
                   <td className="num">{money(h.summary?.threshold)}</td>
                   <td className="num">{money(h.summary?.total_income)}</td>
-                  <td>{d ? <><Badge tone={d.tone}>{d.label}</Badge> <Badge status={h.summary!.status_label} /></> : h.access === "none" ? "—" : <Badge status="requires_input">Not assessed</Badge>}</td>
+                  <td>{d ? <span className="flex flex-wrap gap-1"><Badge tone={d.tone}>{d.label}</Badge><Badge status={h.summary!.status_label} /></span> : h.access === "none" ? "—" : <Badge status="requires_input">Not assessed</Badge>}</td>
                 </tr>);
             })}</tbody></table></div>
         )}

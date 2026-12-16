@@ -1,6 +1,6 @@
 "use client";
 import { Alert, Badge, Empty, ErrorState, Loading, Section, SourceLine } from "@/components/ui";
-import { humanize, isoDate } from "@/lib/format";
+import { humanize, isoDate, monthYear } from "@/lib/format";
 import { useLoad } from "@/lib/session";
 import { useCase } from "../CaseContext";
 
@@ -36,7 +36,7 @@ export default function Bulletin() {
           {(["final_action", "dates_for_filing"] as const).map((k) => { const ch = a.data!.charts[k]; const st = STATE[ch.state ?? "unavailable"]; return (
             <div key={k} className="rounded-md border border-[var(--color-line)] p-4">
               <h3 className="font-semibold">{k === "final_action" ? "Final Action Dates" : "Dates for Filing"}</h3>
-              <p className="text-xs text-[var(--color-muted)]">{ch.bulletin_month ? `Bulletin for ${isoDate(ch.bulletin_month).slice(3)}` : "No bulletin"}</p>
+              <p className="text-xs text-[var(--color-muted)]">{ch.bulletin_month ? `Bulletin for ${monthYear(ch.bulletin_month)}` : "No bulletin"}</p>
               <p className="my-2 text-lg">{cellText(ch.cell)}</p>
               <Badge tone={st.tone}>{st.label}</Badge>
               {ch.days_behind_cutoff !== undefined && <p className="mt-2 text-xs">Your date is {ch.days_behind_cutoff} days on or after the cut-off. A date is current only when it is earlier than the cut-off.</p>}
@@ -52,7 +52,7 @@ export default function Bulletin() {
         {!h.data?.series.length ? <Empty>No history imported.</Empty> : (
           <div className="overflow-x-auto"><table className="table"><thead><tr><th>Bulletin</th><th>Cut-off</th><th>Movement</th><th>Source</th></tr></thead>
             <tbody>{[...h.data.series].reverse().map((s) => (
-              <tr key={s.month}><td>{isoDate(s.month).slice(3)}</td><td>{cellText({ kind: s.kind, cutoff: s.cutoff })}</td>
+              <tr key={s.month}><td>{monthYear(s.month)}</td><td>{cellText({ kind: s.kind, cutoff: s.cutoff })}</td>
                 <td>{s.movement ? <Badge tone={s.movement === "retrogressed" ? "danger" : "neutral"}>{humanize(s.movement)}{s.days_moved ? ` (${s.days_moved > 0 ? "+" : ""}${s.days_moved} days)` : ""}</Badge> : "—"}</td>
                 <td>{s.provenance === "synthetic" ? "Synthetic" : "Official"}</td></tr>))}</tbody></table></div>
         )}

@@ -43,7 +43,7 @@ Modular monolith:
 | 2 | M04 finance engine, M05 IRS evidence extraction, M06 form catalogue | Hand-calculated regression suite passes, sponsor privacy test passes |
 | 3 | M07 Visa Bulletin, M08 forecasting, M09 status adapters, M10 CSPA | Parser/forecast/CSPA boundary suites pass |
 | 4 | M11 DS-260 workspace, M12 civil documents, M13 guidance, M14 notifications, M15 interview prep | Worker/notification/document grant tests pass |
-| 5 | M16 Max review workflow, M17 billing sandbox, M18 admin/policy ops | Review state machine + sign-off invalidation E2E pass |
+| 5 | M16 Max review workflow (**planned**, not implemented), M17 billing sandbox (**planned**; a static plans page only), M18 admin/policy ops | Review state machine + sign-off invalidation E2E pass |
 | 6 | Hardened images, kind+Helm, workflows, Terraform modules | `helm lint`, kind deploy smoke, `terraform validate` pass |
 | 7 | Full test matrix, security scans, backup/restore, release docs | TEST_REPORT etc. written with real evidence; **Gate B stop** |
 
