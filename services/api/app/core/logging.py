@@ -38,9 +38,10 @@ class JsonFormatter(logging.Formatter):
             "level": record.levelname,
             "logger": record.name,
             "msg": redact(record.getMessage()),
-            "request_id": request_id_var.get(),
+            # A record may carry its own request id (the access log does, so the id survives deferred formatting).
+            "request_id": getattr(record, "request_id", None) or request_id_var.get(),
         }
-        extra = {k: v for k, v in record.__dict__.items() if k not in _STD}
+        extra = {k: v for k, v in record.__dict__.items() if k not in _STD and k != "request_id"}
         if extra:
             payload["extra"] = redact(extra)
         if record.exc_info:

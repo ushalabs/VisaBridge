@@ -1,4 +1,5 @@
 """FastAPI application factory."""
+import logging
 import time
 import uuid
 
@@ -16,6 +17,10 @@ from app.core.db import session_factory
 from app.core.logging import configure, request_id_var
 from app.core.metrics import METRICS
 from app.family.router import router as family_router
+
+access_log = logging.getLogger("visabridge.access")
+# Probe and scrape endpoints are called every few seconds and would drown the useful lines.
+ACCESS_LOG_SKIP = frozenset({"/health/live", "/health/ready", "/metrics"})
 
 
 def create_app() -> FastAPI:
@@ -41,7 +46,13 @@ def create_app() -> FastAPI:
         finally:
             elapsed = time.perf_counter() - start
             route = request.scope.get("route")
-            METRICS.observe(request.method, getattr(route, "path", "unmatched"), status, elapsed)
+            template = getattr(route, "path", "unmatched")
+            METRICS.observe(request.method, template, status, elapsed)
+            # One line per request. Only the route TEMPLATE (e.g. /api/cases/{case_id}) is logged, never the raw path,
+            # query string, headers, body or client address, so no personal data reaches the logs.
+            if template not in ACCESS_LOG_SKIP:
+                access_log.info("request", extra={"method": request.method, "route": template, "status": status,
+                                                  "duration_ms": round(elapsed * 1000, 1), "request_id": rid})
             request_id_var.reset(token)
         response.headers["x-request-id"] = rid
         response.headers["cache-control"] = "no-store"
