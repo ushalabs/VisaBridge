@@ -22,10 +22,11 @@ Gates B–E).
 | Policy datasets | Versioned JSON with source/effective dates | `policies/us` |
 | E2E | Playwright | `tests/e2e` |
 | Containers | Multi-stage, non-root images; Docker Compose | `docker-compose.yml` |
-| Kubernetes | Helm chart, kind locally, K3s on EC2 later | `deploy/` |
-| IaC | Terraform (validated only, never applied without approval) | `infra/terraform` |
+| CI | GitHub Actions: lint, test, build, Trivy scan, publish to GHCR | `.github/workflows/cicd.yml` |
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+Kubernetes, continuous deployment and monitoring are not implemented yet.
+
+Details: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Run locally
 
