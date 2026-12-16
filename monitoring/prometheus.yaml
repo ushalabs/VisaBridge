@@ -1,0 +1,138 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: monitoring-prometheus}
+rules:
+  - apiGroups: [""]
+    resources: [nodes, nodes/metrics, pods, endpoints, services]
+    verbs: [get, list, watch]
+  - nonResourceURLs: [/metrics, /metrics/cadvisor]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: monitoring-prometheus}
+subjects: [{kind: ServiceAccount, name: prometheus, namespace: monitoring}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: monitoring-prometheus}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus-config, namespace: monitoring}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    rule_files: [/etc/prometheus/rules.yml]
+    scrape_configs:
+      - job_name: prometheus
+        static_configs: [{targets: ["localhost:9090"]}]
+
+      # /metrics of EVERY api pod (one uvicorn process per pod, so each pod is its own series set).
+      # The API serves /metrics on the pod port only; the web tier proxies /api/* so it is not reachable from outside.
+      - job_name: vb-api
+        kubernetes_sd_configs:
+          - {role: pod, namespaces: {names: [visabridge, monitoring]}}
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], regex: api, action: keep}
+          - {source_labels: [__meta_kubernetes_pod_container_port_name], regex: http, action: keep}
+          - {source_labels: [__meta_kubernetes_namespace], target_label: namespace}
+          - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+
+      # Pod CPU / memory: cAdvisor inside each kubelet.
+      - job_name: cadvisor
+        scheme: https
+        metrics_path: /metrics/cadvisor
+        tls_config: {insecure_skip_verify: true}   # kubelet serving cert is self-signed on K3s
+        authorization: {credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token}
+        kubernetes_sd_configs: [{role: node}]
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_node_name], target_label: node}
+
+      # Node CPU / memory / disk: node-exporter (host port 9100, not reachable from the internet: the NSG allows 22/80/443 only).
+      - job_name: node
+        kubernetes_sd_configs: [{role: node}]
+        relabel_configs:
+          - {source_labels: [__address__], regex: "(.+):\\d+", replacement: "$1:9100", target_label: __address__}
+          - {source_labels: [__meta_kubernetes_node_name], target_label: node}
+  rules.yml: |
+    groups:
+      - name: visabridge
+        rules:
+          - alert: HighErrorRate5xx
+            # Share of API responses that are 5xx, over all api pods.
+            expr: |
+              sum(rate(vb_http_requests_total{class="5xx"}[1m]))
+                / sum(rate(vb_http_requests_total[1m])) > 0.05
+            for: 2m
+            labels: {severity: critical}
+            annotations:
+              summary: "API 5xx rate above 5% for 2 minutes"
+              description: "{{ $value | humanizePercentage }} of API responses are 5xx."
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: prometheus-data, namespace: monitoring}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: prometheus}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}      # RWO volume
+  selector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: prometheus}}
+    spec:
+      serviceAccountName: prometheus
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.17.0
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=7d
+            - --storage.tsdb.retention.size=3GB
+            - --web.enable-lifecycle
+          env: [{name: GOMEMLIMIT, value: 400MiB}]
+          ports: [{name: http, containerPort: 9090}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus, readOnly: true}
+            - {name: data, mountPath: /prometheus}
+          readinessProbe: {httpGet: {path: /-/ready, port: http}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /-/healthy, port: http}, periodSeconds: 20, failureThreshold: 5}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, readOnlyRootFilesystem: true}
+      volumes:
+        - {name: config, configMap: {name: prometheus-config}}
+        - {name: data, persistentVolumeClaim: {claimName: prometheus-data}}
+---
+# ClusterIP only: never exposed by an Ingress.
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus, namespace: monitoring}
+spec:
+  selector: {app.kubernetes.io/name: prometheus}
+  ports: [{name: http, port: 9090, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prometheus-ingress, namespace: monitoring}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: grafana}}}]
+      ports: [{port: 9090}]

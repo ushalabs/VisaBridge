@@ -1,11 +1,12 @@
-# syntax=docker/dockerfile:1
-FROM python:3.13.18-slim-trixie AS build
+# syntax=mirror.gcr.io/docker/dockerfile:1
+# Base images come from mirror.gcr.io (Docker Hub official images) to avoid Docker Hub pull rate limits in CI.
+FROM mirror.gcr.io/library/python:3.13.18-slim-trixie AS build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
 COPY services/api/requirements.txt .
 RUN python -m venv /opt/venv && /opt/venv/bin/pip install -r requirements.txt
 
-FROM python:3.13.18-slim-trixie AS runtime
+FROM mirror.gcr.io/library/python:3.13.18-slim-trixie AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:$PATH \
     VB_STORAGE_DIR=/var/lib/visabridge/storage
 RUN groupadd --system --gid 10001 vb && useradd --system --uid 10001 --gid vb --no-create-home --shell /usr/sbin/nologin vb \

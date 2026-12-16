@@ -1,0 +1,9 @@
+# "privileged" is needed only by node-exporter (host network/PID, host mounts) and promtail (reads /var/log/pods).
+# Every pod here still sets its own restrictive securityContext; Prometheus, Loki and Grafana would pass "restricted".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    app.kubernetes.io/part-of: monitoring
+    pod-security.kubernetes.io/enforce: privileged

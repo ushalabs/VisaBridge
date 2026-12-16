@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - namespace.yaml
+  - prometheus.yaml
+  - node-exporter.yaml
+  - loki.yaml
+  - promtail.yaml
+  - grafana.yaml
+# The dashboard JSON is the file in dashboards/, mounted into Grafana by provisioning (read-only, not editable in the UI).
+configMapGenerator:
+  - name: grafana-dashboards
+    files: [dashboards/visabridge.json]
+generatorOptions: {disableNameSuffixHash: true}

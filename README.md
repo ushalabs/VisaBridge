@@ -25,7 +25,7 @@ Gates B–E).
 | CI | GitHub Actions: lint, test, build, Trivy scan, publish to GHCR | `.github/workflows/cicd.yml` |
 | Kubernetes | Kustomize base + local kind overlay | `k8s/` |
 
-Monitoring is not implemented yet. Continuous deployment to Azure: see below.
+Monitoring (`monitoring/`) and continuous deployment to Azure: see below.
 
 Details: [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -189,6 +189,11 @@ Migrations run while the previous release is still serving, so keep them backwar
 | `DEPLOY_KNOWN_HOSTS` | the VM's SSH host key (pins the server so the job cannot be pointed at an impostor) | `ssh-keyscan -t ed25519 visabridge-z3wfj.centralindia.cloudapp.azure.com \| gh secret set DEPLOY_KNOWN_HOSTS` |
 
 No cloud credentials are stored in GitHub: the job never calls Azure, only SSH to the VM.
+
+### Monitoring
+
+Prometheus, Grafana, Loki and Promtail run on the VM from `monitoring/` (applied by the admin, not by CD). The dashboard is at 
+https://visabridge-z3wfj.centralindia.cloudapp.azure.com/grafana for a read-only `evaluator` user. See [monitoring/README.md](monitoring/README.md).
 
 ### Operations
 

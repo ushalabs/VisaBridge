@@ -1,0 +1,56 @@
+# SAFE ALERT TEST. A throw-away API pod in the monitoring namespace with its own empty throw-away Postgres sidecar (random
+# per-run password from a Secret that alert-test.sh creates and deletes; emptyDir storage). The sidecar has only a stub "jobs"
+# table, so /metrics works but /health/ready cannot find the Alembic version and answers 503 - a real 5xx counted by the API's
+# own metrics. It is behind no Service or Ingress, holds none of the app's secrets, never touches the real database and gets no
+# real traffic. Prometheus scrapes it because it is labelled like an api pod. Used by test/alert-test.sh, which deletes it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: api-canary
+  namespace: monitoring
+  labels: {app.kubernetes.io/name: api, app.kubernetes.io/component: alert-test-canary}
+spec:
+  restartPolicy: Never
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 70, seccompProfile: {type: RuntimeDefault}}
+  initContainers:
+    - name: postgres            # native sidecar: starts first and keeps running next to the api
+      image: postgres:16.16-alpine3.25
+      restartPolicy: Always
+      securityContext: {runAsUser: 70, runAsGroup: 70, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      env:
+        - {name: POSTGRES_USER, value: vb}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: canary-db, key: password}}
+        - {name: POSTGRES_DB, value: vb}
+        - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+      volumeMounts: [{name: pgdata, mountPath: /var/lib/postgresql/data}, {name: pgrun, mountPath: /var/run/postgresql}]
+      startupProbe: {exec: {command: [pg_isready, -h, 127.0.0.1, -U, vb, -d, vb]}, periodSeconds: 2, failureThreshold: 60}
+      resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {cpu: 300m, memory: 192Mi}}
+    - name: stub-table
+      image: postgres:16.16-alpine3.25
+      command: [psql, "postgresql://vb@127.0.0.1:5432/vb", -c, "create table if not exists jobs (status varchar)"]
+      env:
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: canary-db, key: password}}
+      securityContext: {runAsUser: 70, runAsGroup: 70, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 100m, memory: 64Mi}}
+  containers:
+    - name: api
+      image: ghcr.io/ushalabs/visabridge-api:latest
+      command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+      ports: [{name: http, containerPort: 8000}]
+      env:
+        - {name: VB_ENV, value: development}
+        - name: DB_PASSWORD
+          valueFrom: {secretKeyRef: {name: canary-db, key: password}}
+        - {name: VB_DATABASE_URL, value: "postgresql+psycopg://vb:$(DB_PASSWORD)@127.0.0.1:5432/vb"}
+      resources:
+        requests: {cpu: 20m, memory: 96Mi}
+        limits: {cpu: 300m, memory: 256Mi}
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, readOnlyRootFilesystem: true}
+      volumeMounts: [{name: tmp, mountPath: /tmp}, {name: storage, mountPath: /var/lib/visabridge/storage}]
+  volumes:
+    - {name: tmp, emptyDir: {}}
+    - {name: storage, emptyDir: {}}
+    - {name: pgdata, emptyDir: {}}
+    - {name: pgrun, emptyDir: {}}
