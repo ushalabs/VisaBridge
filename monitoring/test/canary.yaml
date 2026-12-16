@@ -1,8 +1,8 @@
-# SAFE ALERT TEST. A throw-away API pod in the monitoring namespace with its OWN empty throw-away Postgres sidecar (synthetic
-# credentials, emptyDir storage). The sidecar has only a stub "jobs" table, so /metrics works but /health/ready cannot find the
-# Alembic version and answers 503 - a real 5xx counted by the API's own metrics. It is not behind any Service or Ingress, holds
-# no secrets, never touches the real database and receives no real traffic. Prometheus scrapes it because it is labelled like an
-# api pod. Used by test/alert-test.sh, which deletes it afterwards.
+# SAFE ALERT TEST. A throw-away API pod in the monitoring namespace with its own empty throw-away Postgres sidecar (random
+# per-run password from a Secret that alert-test.sh creates and deletes; emptyDir storage). The sidecar has only a stub "jobs"
+# table, so /metrics works but /health/ready cannot find the Alembic version and answers 503 - a real 5xx counted by the API's
+# own metrics. It is behind no Service or Ingress, holds none of the app's secrets, never touches the real database and gets no
+# real traffic. Prometheus scrapes it because it is labelled like an api pod. Used by test/alert-test.sh, which deletes it.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -19,7 +19,8 @@ spec:
       securityContext: {runAsUser: 70, runAsGroup: 70, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       env:
         - {name: POSTGRES_USER, value: vb}
-        - {name: POSTGRES_PASSWORD, value: synthetic}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: canary-db, key: password}}
         - {name: POSTGRES_DB, value: vb}
         - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
       volumeMounts: [{name: pgdata, mountPath: /var/lib/postgresql/data}, {name: pgrun, mountPath: /var/run/postgresql}]
@@ -27,7 +28,10 @@ spec:
       resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {cpu: 300m, memory: 192Mi}}
     - name: stub-table
       image: postgres:16.16-alpine3.25
-      command: [psql, "postgresql://vb:synthetic@127.0.0.1:5432/vb", -c, "create table if not exists jobs (status varchar)"]
+      command: [psql, "postgresql://vb@127.0.0.1:5432/vb", -c, "create table if not exists jobs (status varchar)"]
+      env:
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: canary-db, key: password}}
       securityContext: {runAsUser: 70, runAsGroup: 70, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 100m, memory: 64Mi}}
   containers:
@@ -37,7 +41,9 @@ spec:
       ports: [{name: http, containerPort: 8000}]
       env:
         - {name: VB_ENV, value: development}
-        - {name: VB_DATABASE_URL, value: "postgresql+psycopg://vb:synthetic@127.0.0.1:5432/vb"}
+        - name: DB_PASSWORD
+          valueFrom: {secretKeyRef: {name: canary-db, key: password}}
+        - {name: VB_DATABASE_URL, value: "postgresql+psycopg://vb:$(DB_PASSWORD)@127.0.0.1:5432/vb"}
       resources:
         requests: {cpu: 20m, memory: 96Mi}
         limits: {cpu: 300m, memory: 256Mi}

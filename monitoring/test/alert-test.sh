@@ -9,10 +9,11 @@ state() { kubectl -n monitoring exec deploy/prometheus -- wget -qO- 'http://loca
 import sys, json
 a = json.load(sys.stdin)["data"]["alerts"]
 print(",".join("%s=%s" % (x["labels"]["alertname"], x["state"]) for x in a) or "no active alerts")'; }
-cleanup() { kubectl -n monitoring delete pod api-canary --ignore-not-found --wait=false >/dev/null; }
+cleanup() { kubectl -n monitoring delete pod api-canary --ignore-not-found --wait=false >/dev/null; kubectl -n monitoring delete secret canary-db --ignore-not-found >/dev/null; }
 trap cleanup EXIT
 
 echo "before: $(state)"
+kubectl -n monitoring create secret generic canary-db --from-literal=password="$(openssl rand -hex 16)" --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f "$here/canary.yaml"
 kubectl -n monitoring wait --for=condition=PodScheduled pod/api-canary --timeout=60s
 for i in $(seq 1 60); do ip="$(kubectl -n monitoring get pod api-canary -o jsonpath='{.status.podIP}')"; [[ -n "$ip" ]] && curl -s -o /dev/null "http://$ip:8000/health/live" && break; sleep 2; done

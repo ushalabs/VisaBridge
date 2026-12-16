@@ -62,16 +62,17 @@ Alertmanager or notification channel: it shows state, it does not page anyone.
 
 `test/alert-test.sh` (run on the VM) starts `test/canary.yaml`, sends it requests until the alert is pending and then firing,
 deletes the canary and waits for the alert to resolve. The canary is a throw-away API pod in the `monitoring` namespace with its
-own empty Postgres sidecar holding synthetic credentials and a stub table, so `/metrics` works but `/health/ready` answers 503.
+own empty Postgres sidecar (random per-run password, stub table), so `/metrics` works but `/health/ready` answers 503.
 It is behind no Service or Ingress, holds no secrets, never touches the real database and gets no real traffic, so the live
 app is unaffected.
 
 Result of the run (VM log, UTC):
 
 ```
-20:12:39 HighErrorRate5xx=pending
+before: no active alerts
+20:16:57 HighErrorRate5xx=pending
 ...
-20:13:57 HighErrorRate5xx=firing
+20:18:56 HighErrorRate5xx=firing
 RESULT: alert FIRING
 canary removed; waiting for the alert to resolve...
 after: no active alerts
