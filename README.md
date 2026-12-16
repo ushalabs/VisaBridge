@@ -4,51 +4,113 @@ Immigration case and financial-readiness workspace for **US family-sponsored con
 Pakistani F4 families at the National Visa Center stage.
 
 > VisaBridge is independent software. It is not a government service, does not provide legal advice and cannot
-> guarantee any outcome. Every calculation shows its source, effective date and arithmetic.
+> guarantee any outcome. Every calculation shows its source, effective date and arithmetic. All demo data is synthetic.
 
-## Status
+| | |
+|---|---|
+| Live app | https://visabridge-z3wfj.centralindia.cloudapp.azure.com |
+| Monitoring (read-only dashboard) | https://visabridge-z3wfj.centralindia.cloudapp.azure.com/grafana |
+| API reference | [docs/api/README.md](docs/api/README.md) · [openapi.json](docs/api/openapi.json) |
+| Architecture diagram | [docs/architecture/architecture.png](docs/architecture/architecture.png) (source: [architecture.mmd](docs/architecture/architecture.mmd)) |
 
-Development in progress on branch `claude/project-thread-vjzl83`. See [docs/PROGRESS.md](docs/PROGRESS.md) and
-[docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) for what is implemented and tested.
-**No cloud infrastructure has been created.** Deployment is gated on explicit owner approval (see the master spec,
-Gates B–E).
+## Contents
+
+1. [Architecture](#architecture)
+2. [Repository layout](#repository-layout)
+3. [Setup](#setup)
+4. [API documentation](#api-documentation)
+5. [CI/CD pipeline](#cicd-pipeline)
+6. [Hosting on Azure and continuous deployment](#hosting-on-azure-and-continuous-deployment)
+7. [Monitoring](#monitoring)
+8. [Tests](#tests)
+9. [Team contributions](#team-contributions)
+10. [Sources](#sources)
 
 ## Architecture
 
-| Part | Tech | Path |
-|---|---|---|
-| Web | Next.js 16 (App Router), TypeScript, Tailwind 4 | `apps/web` |
-| API + worker + scheduler | FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16 | `services/api` |
-| Policy datasets | Versioned JSON with source/effective dates | `policies/us` |
-| E2E | Playwright | `tests/e2e` |
-| Containers | Multi-stage, non-root images; Docker Compose | `docker-compose.yml` |
-| CI | GitHub Actions: lint, test, build, Trivy scan, publish to GHCR | `.github/workflows/cicd.yml` |
-| Kubernetes | Kustomize base + local kind overlay | `k8s/` |
+![VisaBridge architecture: GitHub, CI/CD, GHCR, K3s on Azure, monitoring](docs/architecture/architecture.png)
 
-Monitoring (`monitoring/`) and continuous deployment to Azure: see below.
+The diagram is generated from [docs/architecture/architecture.mmd](docs/architecture/architecture.mmd) (Mermaid);
+re-render the PNG (3x scale) and SVG with `powershell -File docs/architecture/render.ps1` (needs Docker).
 
-Details: [docs/DECISIONS.md](docs/DECISIONS.md).
+**Delivery path.** A pull request runs the `api`, `web` and `images` jobs. On `main`, the `images` job pushes
+`ghcr.io/ushalabs/visabridge-api` and `-web` tagged with the 7-character commit SHA (and `latest`) to GHCR, and the
+`deploy` job ships that SHA to the K3s VM on Azure.
 
-## Run locally
+**Runtime components**
 
-Prerequisites: Docker Desktop (WSL2 backend on Windows), Git, Node 22+, Python 3.12+.
+| Component | Tech | Runs as | Notes |
+|---|---|---|---|
+| Web | Next.js 16, React 19, TypeScript, Tailwind 4 (`apps/web`) | Deployment ×2 | The only public app tier. Serves the UI and proxies `/api/*` to the API, so the API is never exposed. |
+| API | FastAPI, SQLAlchemy 2, Pydantic (`services/api`) | Deployment ×2 | One uvicorn process per pod because request metrics live in process memory; scale with replicas. JSON logs, one line per request. |
+| Worker | same image, `python -m app.worker worker` | Deployment ×2 | Durable job queue in Postgres (`SELECT … FOR UPDATE SKIP LOCKED`), e.g. PDF extraction, e-mail, notifications. |
+| Scheduler | same image, `python -m app.worker scheduler` | Deployment ×1, `Recreate` | Enqueues periodic jobs; also guarded by a Postgres advisory lock. |
+| Migrations | Alembic + policy dataset import | Job per deploy | API, worker and scheduler wait in an init container until the schema is at Alembic head. |
+| Database | PostgreSQL 16 | StatefulSet + PVC | Never exposed outside the cluster. |
+| Documents | filesystem volume | PVC shared by API and worker | `ReadWriteMany` in the base manifests; `ReadWriteOnce` on the single-node K3s VM (all pods share one node). |
+| Policy datasets | versioned JSON with source and effective dates (`policies/us`) | baked into the API image | Imported by the migration Job. |
+| Ingress / TLS | Traefik (K3s) + cert-manager + Let's Encrypt | kube-system / cert-manager | HTTP → HTTPS redirect; `Secure` cookies. |
+| Monitoring | Prometheus, Grafana, Loki, Promtail, node-exporter (`monitoring/`) | namespace `monitoring` | Only Grafana is public; see [Monitoring](#monitoring). |
+
+**Security choices.** Non-root, read-only-root-filesystem containers with all capabilities dropped; the app namespace
+enforces Pod Security `restricted`; secrets are generated on the VM and never stored in git or GitHub; the VM's NSG
+allows only 22, 80 and 443 and SSH is key-only; the CI deploy key can only run a fixed deploy script with a
+namespace-scoped identity. More background: [docs/DECISIONS.md](docs/DECISIONS.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `apps/web` | Next.js web app and its Dockerfile |
+| `services/api` | FastAPI API, worker, scheduler, Alembic migrations, tests, Dockerfile |
+| `policies/us` | Versioned policy datasets (JSON) |
+| `fixtures/synthetic` | Synthetic PDFs for tests and demos |
+| `tests/e2e` | Playwright end-to-end tests |
+| `docker-compose.yml` | Local full stack |
+| `k8s/base`, `k8s/overlays/{kind,azure}`, `k8s/demo` | Kubernetes manifests (Kustomize) |
+| `monitoring/` | Prometheus, Grafana, Loki, Promtail manifests, dashboard JSON, alert test |
+| `.github/workflows/cicd.yml` | CI/CD pipeline |
+| `docs/` | Architecture diagram, API reference, decisions, threat model, progress |
+| `scripts/` | Windows helper (`vb.ps1`), API docs generator |
+
+## Setup
+
+Prerequisites: Git and Docker Desktop (WSL2 backend on Windows). For running tests outside Docker also Node 24 and
+Python 3.13.
+
+### Option A: Docker Compose (quickest)
 
 ```bash
-make setup        # or: .\scripts\vb.ps1 setup
-make dev          # or: .\scripts\vb.ps1 dev
-make seed-demo    # optional synthetic demo accounts (prints the generated password once)
+git clone https://github.com/ushalabs/VisaBridge.git
+cd VisaBridge
+docker compose up --build        # or: make dev / .\scripts\vb.ps1 dev   (adds -d)
 ```
+
+Optional overrides go in a `.env` file copied from [.env.example](.env.example) (never commit `.env`). Compose builds both
+images, starts Postgres, runs the migration and policy import (`migrate` exits with code 0), then starts the API, worker,
+scheduler, web app and Mailpit.
 
 | URL | What |
 |---|---|
 | http://localhost:3000 | Web app |
 | http://localhost:8000/health/ready | API readiness (also `/health/live`, `/version`, `/metrics`) |
-| http://localhost:8000/api/docs | OpenAPI (development only) |
-| http://localhost:8025 | Mailpit — local mail capture for verification/reset emails |
+| http://localhost:8000/api/docs | Interactive OpenAPI docs (development only) |
+| http://localhost:8025 | Mailpit, captures verification and password-reset e-mails |
 
-Postgres is not published to the host. All published ports bind to `127.0.0.1`.
+Synthetic demo accounts (the generated password is printed once):
 
-## Kubernetes (local kind cluster)
+```bash
+docker compose exec -T api python -m app.cli seed-demo      # or: make seed-demo
+```
+
+Stop with `docker compose down` (keeps data) or `docker compose down -v` (deletes the local database and documents).
+Postgres is not published to the host and every published port binds to `127.0.0.1`.
+
+### Option B: run the API and web tests natively
+
+See [Tests](#tests). The API tests need the throw-away Postgres container that `make testdb` starts on `127.0.0.1:55432`.
+
+### Option C: local Kubernetes (kind)
 
 `k8s/base` holds the manifests (namespace, ConfigMaps, Postgres StatefulSet, migration Job, API / web / worker /
 scheduler Deployments, Services, Ingress). `k8s/overlays/kind` adds what a laptop cluster lacks: an in-cluster NFS server
@@ -120,7 +182,46 @@ Notes: the stack runs with `VB_ENV=staging` over plain HTTP (`VB_COOKIE_SECURE=f
 There is no mail server in the stack, so e-mails are not delivered unless you set `VB_SMTP_HOST`; the seeded demo
 accounts are already verified.
 
-## Live hosting on Azure (K3s) and continuous deployment
+## API documentation
+
+The full reference is generated from the code: **[docs/api/README.md](docs/api/README.md)** (every operation, grouped by
+area) and **[docs/api/openapi.json](docs/api/openapi.json)** (import into Postman, Insomnia or any OpenAPI tool).
+Regenerate after API changes:
+
+```bash
+cd services/api && python ../../scripts/gen_api_docs.py
+```
+
+Essentials:
+
+- Base path `/api`; the browser always goes through the web tier, which proxies `/api/*` to the API.
+- Sign in with `POST /api/auth/login` (`{"email", "password"}`); the session is the HttpOnly `vb_session` cookie.
+- CSRF double submit: call `GET /api/auth/csrf`, then send the `vb_csrf` cookie value as header `x-csrf-token` on every
+  POST, PUT, PATCH and DELETE.
+- Errors are `{"error": {"code", "message", "details"}}` with a matching HTTP status; every response has `x-request-id`.
+- Main areas: auth and account, cases and members, family (applicants), finance (sponsor households, I-864 checks), documents
+  (upload, extraction, grants), forms, DS-260, civil documents, CSPA, visa bulletin and forecast, status, guidance,
+  interview preparation, notifications, admin.
+- Ops endpoints on the API port only: `/health/live`, `/health/ready` (checks the database and schema), `/version`, `/metrics`
+  (Prometheus format).
+
+## CI/CD pipeline
+
+`.github/workflows/cicd.yml`, on every pull request and push to `main`:
+
+| Job | What | When |
+|---|---|---|
+| `api` | ruff, pytest with coverage against a real Postgres service | always |
+| `web` | ESLint, TypeScript check, Vitest, production build | always |
+| `images` | build both images with Buildx, Trivy scan (fails on fixable CRITICAL), push `:<sha>` and `:latest` to GHCR | after `api` + `web`; push only on `main` |
+| `deploy` | ship the SHA to the VM, run migrations, wait for a zero-downtime rollout, HTTPS smoke test | `main` only, after `images` |
+
+Speed: Docker layers are cached in the GitHub Actions cache (`cache-from`/`cache-to: type=gha`, one scope per image), and
+pip and npm downloads are cached by `setup-python` and `setup-node`, so a code-only change rebuilds only the last layers.
+All base, service and BuildKit images are pulled from `mirror.gcr.io` to avoid Docker Hub rate limits. Actions are pinned
+to commit SHAs.
+
+## Hosting on Azure and continuous deployment
 
 One Ubuntu 24.04 VM (`Standard_B2s_v2`, 2 vCPU / 8 GB; `Standard_B2ms` had no capacity in any allowed region) in
 Central India runs K3s with Traefik, cert-manager and the `k8s/overlays/azure` overlay. Live at
@@ -190,11 +291,6 @@ Migrations run while the previous release is still serving, so keep them backwar
 
 No cloud credentials are stored in GitHub: the job never calls Azure, only SSH to the VM.
 
-### Monitoring
-
-Prometheus, Grafana, Loki and Promtail run on the VM from `monitoring/` (applied by the admin, not by CD). The dashboard is at 
-https://visabridge-z3wfj.centralindia.cloudapp.azure.com/grafana for a read-only `evaluator` user. See [monitoring/README.md](monitoring/README.md).
-
 ### Operations
 
 ```powershell
@@ -202,6 +298,28 @@ az vm deallocate -g rg-visabridge -n vm-visabridge   # stop compute billing (dis
 az vm start      -g rg-visabridge -n vm-visabridge
 az group delete  -n rg-visabridge                    # delete everything
 ```
+
+## Monitoring
+
+Prometheus, Grafana, Loki and Promtail run on the VM in the `monitoring` namespace (applied by the VM admin from
+`monitoring/`, not by CD). Full details: [monitoring/README.md](monitoring/README.md).
+
+**Dashboard: https://visabridge-z3wfj.centralindia.cloudapp.azure.com/grafana** (HTTPS). It shows request rate, P95 and P99 latency, 5xx rate, pod and node CPU and memory,
+the alert state and live logs with a search box. One alert is defined: API 5xx share above 5% for 2 minutes.
+
+**Access without shared passwords in this repo:**
+
+- There is no anonymous access and no default password. Accounts and passwords are created on the VM by
+  `monitoring/bootstrap.sh` from random values and stored only in Kubernetes Secrets.
+- Evaluators sign in as the read-only user `evaluator` (Grafana Viewer role: can view, cannot edit or administer). The
+  project owner gives them the password over a private channel. The owner reads it on the VM with:
+
+  ```powershell
+  ssh -i $HOME\.ssh\visabridge_azure azureuser@visabridge-z3wfj.centralindia.cloudapp.azure.com "kubectl -n monitoring get secret grafana-viewer -o jsonpath='{.data.password}' | base64 -d"
+  ```
+
+- To rotate it: `kubectl -n monitoring delete secret grafana-viewer`, then re-run `monitoring/bootstrap.sh`.
+- Prometheus and Loki are internal only (no Ingress, NetworkPolicies allow only Grafana and Promtail).
 
 ## Tests
 
@@ -214,6 +332,17 @@ make verify       # all of the above
 
 Windows: `.\scripts\vb.ps1 test`, etc. Common issue: if Docker Desktop is not running, Compose and the test database
 fail with `dockerDesktopLinuxEngine ... cannot find the file` — start Docker Desktop and retry.
+
+## Team contributions
+
+Fill in one row per team member.
+
+| Name | Role | Main contributions | Key commits / PRs |
+|---|---|---|---|
+| | | | |
+| | | | |
+| | | | |
+| | | | |
 
 ## Sources
 
