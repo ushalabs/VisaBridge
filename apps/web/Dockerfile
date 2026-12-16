@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
 # Base images come from mirror.gcr.io (Docker Hub official images) to avoid Docker Hub pull rate limits in CI.
 FROM mirror.gcr.io/library/node:24.24.0-alpine3.25 AS deps
 WORKDIR /app
