@@ -1,0 +1,22 @@
+# Single-node K3s VM on Azure (Traefik ingress, local-path storage, cert-manager TLS).
+# CD runs deploy.sh, which pins the image tag to the commit's short SHA before applying.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - http-redirect.yaml
+patches:
+  - path: configmap-patch.yaml
+  - path: ingress-patch.yaml
+  # One node, so ReadWriteMany is unnecessary: every pod runs on the node that holds the volume, and K3s's
+  # local-path provisioner only offers ReadWriteOnce. RWO is per NODE, so the API and worker pods still share it.
+  # Moving to several nodes means switching this back to an RWX class (the base default).
+  - target: {kind: PersistentVolumeClaim, name: visabridge-documents}
+    patch: |-
+      - {op: replace, path: /spec/accessModes, value: [ReadWriteOnce]}
+      - {op: add, path: /spec/storageClassName, value: local-path}
+images:
+  - name: ghcr.io/ushalabs/visabridge-api
+    newTag: "latest"   # replaced by deploy.sh (quoted: a SHA like 7318e88 is a number in YAML)
+  - name: ghcr.io/ushalabs/visabridge-web
+    newTag: "latest"   # replaced by deploy.sh (quoted: a SHA like 7318e88 is a number in YAML)

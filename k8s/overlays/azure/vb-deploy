@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# SSH forced command for the CI deploy key (installed on the VM as /usr/local/bin/vb-deploy).
+# The key can do exactly one thing: receive the k8s/ tree as a tarball on stdin and deploy the given image tag.
+#   ssh deploy@host "deploy <tag>" < k8s.tgz
+set -euo pipefail
+read -r cmd tag extra <<<"${SSH_ORIGINAL_COMMAND:-}"
+[[ "$cmd" == deploy && -z "${extra:-}" && "$tag" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || { echo "denied" >&2; exit 2; }
+d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
+tar xzf - -C "$d" --no-same-owner
+[[ -f "$d/k8s/overlays/azure/deploy.sh" ]] || { echo "bad archive" >&2; exit 2; }
+KUBECONFIG="$HOME/.kube/config" bash "$d/k8s/overlays/azure/deploy.sh" "$tag"
